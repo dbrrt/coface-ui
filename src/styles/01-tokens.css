@@ -1,38 +1,44 @@
-/* Coface UI. Override any --cf-* variable on :root or on a container to theme it. */
+/*! Coface UI, MIT. Visual style based on affectUI, MIT, (c) 2026 Florian Höller. See THIRD_PARTY_NOTICES.md. */
+/* Override any --cf-* variable on :root or on a container to theme it. */
 :root {
   color-scheme: light;
 
-  --cf-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cf-font: "Inter", "InterVariable", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --cf-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --cf-text-sm: 0.75rem;
-  --cf-text: 0.875rem;
-  --cf-text-lg: 1rem;
+  --cf-text: 0.8125rem;
+  --cf-text-lg: 0.9375rem;
 
-  --cf-canvas: light-dark(oklch(0.982 0.003 200), oklch(0.165 0.008 220));
-  --cf-surface: light-dark(#fff, oklch(0.205 0.009 220));
-  --cf-raised: light-dark(#fff, oklch(0.245 0.01 220));
-  --cf-subtle: light-dark(oklch(0.962 0.004 200), oklch(0.265 0.01 220));
-  --cf-line: light-dark(rgb(12 38 46 / 0.1), rgb(225 245 250 / 0.1));
-  --cf-line-hover: light-dark(rgb(12 38 46 / 0.22), rgb(225 245 250 / 0.22));
-  --cf-line-strong: light-dark(oklch(0.64 0.015 200), oklch(0.56 0.018 210));
-  --cf-ink: light-dark(oklch(0.23 0.018 220), oklch(0.955 0.004 210));
-  --cf-ink-muted: light-dark(oklch(0.48 0.02 215), oklch(0.74 0.015 205));
+  --cf-canvas: light-dark(#fafafa, #111113);
+  --cf-surface: light-dark(#fff, #1b1b1e);
+  --cf-raised: light-dark(#fff, #1f1f22);
+  --cf-subtle: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --cf-line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.09));
+  --cf-line-hover: light-dark(rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.2));
+  --cf-line-strong: light-dark(#8a8a8a, #7c7c80);
+  --cf-ink: light-dark(#1c1c1e, #ececee);
+  --cf-ink-muted: light-dark(#636366, #a2a2a7);
 
-  --cf-accent: light-dark(oklch(0.48 0.09 200), oklch(0.8 0.1 190));
-  --cf-on-accent: light-dark(#fff, oklch(0.2 0.03 200));
-  --cf-success: light-dark(oklch(0.47 0.11 150), oklch(0.8 0.13 155));
-  --cf-warning: light-dark(oklch(0.49 0.1 70), oklch(0.83 0.12 80));
-  --cf-danger: light-dark(oklch(0.5 0.18 25), oklch(0.77 0.13 22));
-  --cf-on-danger: light-dark(#fff, oklch(0.2 0.04 25));
+  /* Primary fills buttons and checked controls. Accent is for links, focus and running work. */
+  --cf-primary: light-dark(#1f1f21, #e8e8ea);
+  --cf-on-primary: light-dark(#fcfcfc, #161618);
+  --cf-accent: light-dark(#0b63c4, #70b8ff);
+  --cf-success: light-dark(#17713f, #5fc88a);
+  --cf-warning: light-dark(#9a5000, #ffb35c);
+  --cf-danger: light-dark(#bf300a, #ff8a7a);
 
-  --cf-radius: 12px;
-  --cf-radius-sm: 7px;
-  --cf-control: 34px;
-  --cf-control-sm: 26px;
+  --cf-radius: 10px;
+  --cf-radius-sm: 6px;
+  --cf-control: 28px;
+  --cf-control-sm: 24px;
+  --cf-field: 32px;
   --cf-pad: 16px;
-  --cf-shadow: 0 1px 2px light-dark(rgb(12 38 46 / 0.05), rgb(0 0 0 / 0.25)), 0 3px 8px -3px light-dark(rgb(12 38 46 / 0.06), rgb(0 0 0 / 0.25));
-  --cf-shadow-control: 0 1px 1.5px light-dark(rgb(12 38 46 / 0.08), rgb(0 0 0 / 0.3));
-  --cf-shadow-popup: 0 2px 6px -1px light-dark(rgb(12 38 46 / 0.08), rgb(0 0 0 / 0.35)), 0 16px 36px -8px light-dark(rgb(12 38 46 / 0.18), rgb(0 0 0 / 0.55));
+  /* Edges are half-pixel shadows, so surfaces stay crisp without a drawn border. */
+  --cf-edge: 0 0 0 0.5px var(--cf-line-hover);
+  --cf-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.12)), 0 1px 1px -1px light-dark(rgb(0 0 0 / 0.1), transparent), 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.4));
+  --cf-shadow-hover: var(--cf-edge), 0 2px 6px -1px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4)), 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.4));
+  --cf-shadow-popup: var(--cf-edge), 0 12px 32px -8px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.6));
+  --cf-shadow-dialog: var(--cf-edge), 0 24px 48px -12px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.6)), 0 4px 12px -4px light-dark(rgb(0 0 0 / 0.06), transparent);
   --cf-speed: 140ms;
   --cf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --cf-z: 1000;
@@ -42,10 +48,16 @@
 .dark, [data-theme="dark"] { color-scheme: dark; }
 
 [data-density="compact"] {
-  --cf-control: 28px;
-  --cf-control-sm: 24px;
+  --cf-control: 26px;
+  --cf-field: 28px;
   --cf-pad: 12px;
-  --cf-text: 0.8125rem;
+}
+
+@media (pointer: coarse) {
+  :root, [data-density] { --cf-control: 36px; --cf-control-sm: 32px; --cf-field: 40px; }
+}
+@media (prefers-contrast: more) {
+  :root { --cf-line: var(--cf-line-strong); --cf-line-hover: var(--cf-ink-muted); --cf-shadow: 0 0 0 1px var(--cf-line-strong); }
 }
 
 .cf-root {
@@ -55,7 +67,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.cf-root :is(h1, h2, h3, h4) { letter-spacing: -0.012em; text-wrap: balance; }
+.cf-root :is(h1, h2, h3, h4) { letter-spacing: -0.01em; text-wrap: balance; }
 
 :where([class^="cf-"], [class*=" cf-"]),
 :where([class^="cf-"], [class*=" cf-"]) :where(*, ::before, ::after) { box-sizing: border-box; }
@@ -67,7 +79,7 @@
 [data-tone="danger"] { --cf-tone: var(--cf-danger); }
 
 .cf-muted { margin: 0; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); }
-.cf-time { color: var(--cf-ink-muted); font: var(--cf-text-sm)/1.5 var(--cf-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-time { color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cf-link { color: var(--cf-accent); text-decoration: underline; text-underline-offset: 3px; }
 .cf-sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -84,4 +96,4 @@
 @keyframes cf-pulse { 50% { opacity: 0.35; } }
 @keyframes cf-appear { from { opacity: 0; } }
 @keyframes cf-pop { from { opacity: 0; transform: scale(0.6); } }
-@keyframes cf-ring { to { box-shadow: 0 0 0 5px transparent; } }
+@keyframes cf-ring { 70%, 100% { opacity: 0; transform: scale(2.6); } }

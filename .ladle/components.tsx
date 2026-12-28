@@ -1,3 +1,4 @@
+import "@fontsource-variable/inter";
 import type { GlobalProvider } from "@ladle/react";
 import { TooltipProvider } from "../src/index.js";
 

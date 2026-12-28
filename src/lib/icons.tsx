@@ -9,7 +9,7 @@ function icon(path: string) {
         height="1em"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.4"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

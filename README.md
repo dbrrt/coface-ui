@@ -33,6 +33,7 @@ export function App() {
 ```
 
 `cf-root` sets the page background, text colour and font. Leave it out to keep your own.
+The design is drawn for [Inter](https://rsms.me/inter/); load it in your app, or the system font is used.
 
 ## Theming
 
@@ -40,6 +41,7 @@ Override any variable from [`01-tokens.css`](src/styles/01-tokens.css), globally
 
 ```css
 :root {
+  --cf-primary: light-dark(#5b3fd1, #b9a8ff);
   --cf-accent: light-dark(#5b3fd1, #b9a8ff);
   --cf-radius: 4px;
 }
@@ -74,3 +76,8 @@ npm run typecheck
 ```
 
 Every push to `main` is tested, then published to GitHub Pages.
+
+## Credits
+
+The visual style is based on [affectUI](https://github.com/flohoeller/affectui), MIT. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

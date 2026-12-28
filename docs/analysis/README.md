@@ -19,7 +19,7 @@ The site's [license page](https://www.affectui.com/license) rules out Pro items 
 library, sold or free, open source or not. Its free items are described as MIT.
 
 - Do not copy or port Pro source, or feed it to a coding agent working on this project.
-- Write our own specs, API names, copy, demo data and visual identity from general UI patterns.
+- Write our own specs, API names, copy and demo data from general UI patterns.
 - If free MIT source is ever reused, keep its notice and record it.
 - Do not scrape the site or registry: the terms forbid it. Use the published docs file.
 
@@ -125,4 +125,4 @@ wave 0, wave 1 and a thin slice of wave 4: `tool-call-card`, `approval-card` and
 | Behaviour primitives | Base UI |
 | Styling | Plain CSS with variables, no Tailwind requirement |
 | Scope | The merged set above, not one-to-one parity |
-| License and identity | MIT, with our own visual design |
+| License and identity | MIT; visual style based on the "clean" variants in the public MIT [affectUI repo](https://github.com/flohoeller/affectui) (commit d822aaa), notice in `THIRD_PARTY_NOTICES.md` |
