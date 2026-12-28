@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+.env*
+
+# Spec Kit feature specs stay local
+specs/
+
+# Keep the shared Grok skills, ignore any other agent state
+.grok/*
+!.grok/skills/

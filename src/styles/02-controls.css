@@ -1,0 +1,81 @@
+.cf-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--cf-control); padding: 0 12px; flex: none;
+  border: 1px solid transparent; border-radius: var(--cf-radius-sm);
+  background: transparent; color: var(--cf-ink);
+  font: 500 var(--cf-text)/1 var(--cf-font); white-space: nowrap; cursor: pointer;
+  transition: background var(--cf-speed), border-color var(--cf-speed);
+}
+.cf-button[data-size="sm"] { height: var(--cf-control-sm); padding: 0 8px; font-size: var(--cf-text-sm); }
+.cf-button[data-variant="primary"] { background: var(--cf-accent); color: var(--cf-on-accent); }
+.cf-button[data-variant="danger"] { background: var(--cf-danger); color: var(--cf-on-danger); }
+.cf-button[data-variant="secondary"] { background: var(--cf-surface); border-color: var(--cf-line-strong); }
+.cf-button[data-variant="primary"]:hover { background: color-mix(in oklab, var(--cf-accent) 88%, var(--cf-ink)); }
+.cf-button[data-variant="danger"]:hover { background: color-mix(in oklab, var(--cf-danger) 88%, var(--cf-ink)); }
+.cf-button:is([data-variant="secondary"], [data-variant="ghost"]):is(:hover, [data-popup-open]) { background: var(--cf-subtle); }
+.cf-button[aria-pressed="true"] { background: color-mix(in oklab, var(--cf-accent) 14%, transparent); color: var(--cf-accent); }
+.cf-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.cf-button[aria-disabled="true"] { cursor: progress; }
+.cf-icon-button { width: var(--cf-control); padding: 0; font-size: 1rem; }
+.cf-icon-button[data-size="sm"] { width: var(--cf-control-sm); padding: 0; font-size: 0.875rem; }
+
+.cf-toggle-group { display: inline-flex; border: 1px solid var(--cf-line-strong); border-radius: var(--cf-radius-sm); background: var(--cf-surface); }
+.cf-toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: calc(var(--cf-control) - 2px); padding: 0 10px;
+  border: 0; background: none; color: var(--cf-ink-muted); font: 500 var(--cf-text)/1 var(--cf-font); cursor: pointer;
+}
+.cf-toggle + .cf-toggle { border-left: 1px solid var(--cf-line); }
+.cf-toggle:hover { color: var(--cf-ink); }
+.cf-toggle[data-pressed] { background: color-mix(in oklab, var(--cf-accent) 14%, transparent); color: var(--cf-accent); }
+.cf-toggle[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+
+.cf-field { display: grid; gap: 6px; min-width: 0; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
+.cf-field-label { font-weight: 550; }
+.cf-field-required { color: var(--cf-danger); }
+.cf-field-optional, .cf-field-hint, .cf-field-count { color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-weight: 400; }
+.cf-field-hint { margin: 0; }
+.cf-field-error { color: var(--cf-danger); font-size: var(--cf-text-sm); }
+.cf-field-foot { display: flex; justify-content: space-between; gap: 12px; }
+.cf-field-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.cf-input, .cf-textarea {
+  width: 100%; border: 1px solid var(--cf-line-strong); border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface); color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font);
+}
+.cf-input { display: flex; align-items: center; height: var(--cf-control); }
+.cf-input input { flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+.cf-input:has(input:focus-visible), .cf-textarea:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: -1px; }
+.cf-input ::placeholder, .cf-textarea::placeholder, .cf-plan-input::placeholder { color: var(--cf-ink-muted); opacity: 1; }
+.cf-input:has([data-invalid]), .cf-input[data-invalid], .cf-textarea[data-invalid] { border-color: var(--cf-danger); }
+.cf-input:has(:disabled), .cf-input[data-disabled], .cf-textarea:disabled { background: var(--cf-subtle); color: var(--cf-ink-muted); cursor: not-allowed; }
+.cf-input-affix { color: var(--cf-ink-muted); white-space: nowrap; }
+.cf-input-affix:first-child { padding-left: 10px; }
+.cf-input-affix:last-child { padding-right: 10px; }
+.cf-input-action { display: grid; place-items: center; width: 26px; height: 26px; margin-right: 3px; border: 0; border-radius: var(--cf-radius-sm); background: none; color: var(--cf-ink-muted); cursor: pointer; }
+.cf-input-action:hover { background: var(--cf-subtle); color: var(--cf-ink); }
+.cf-textarea { display: block; min-height: 72px; padding: 7px 10px; resize: vertical; field-sizing: content; }
+
+.cf-select { justify-content: space-between; gap: 8px; padding: 0 10px; text-align: left; cursor: pointer; }
+.cf-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-select-value[data-placeholder] { color: var(--cf-ink-muted); }
+.cf-select-icon { display: flex; color: var(--cf-ink-muted); }
+
+.cf-choice { display: flex; align-items: flex-start; gap: 10px; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
+.cf-choice[data-align="end"] { flex-direction: row-reverse; justify-content: space-between; }
+.cf-choice[data-disabled] .cf-choice-label { color: var(--cf-ink-muted); }
+.cf-choice[data-disabled] :is(.cf-checkbox, .cf-switch) { opacity: 0.5; cursor: not-allowed; }
+.cf-choice-text { display: grid; }
+.cf-choice-label { font-weight: 500; }
+.cf-checkbox {
+  display: grid; place-items: center; flex: none; width: 18px; height: 18px; margin-top: 1px; padding: 0;
+  border: 1px solid var(--cf-line-strong); border-radius: 4px; background: var(--cf-surface); cursor: pointer;
+}
+.cf-checkbox:is([data-checked], [data-indeterminate]) { border-color: var(--cf-accent); background: var(--cf-accent); color: var(--cf-on-accent); }
+.cf-checkbox-mark { display: flex; }
+.cf-switch {
+  flex: none; width: 34px; height: 20px; margin-top: 1px; padding: 2px; border: 0; border-radius: 10px;
+  background: var(--cf-line-strong); cursor: pointer; transition: background var(--cf-speed);
+}
+.cf-switch[data-checked] { background: var(--cf-accent); }
+.cf-switch-thumb { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--cf-surface); transition: transform var(--cf-speed) var(--cf-ease); }
+.cf-switch-thumb[data-checked] { transform: translateX(14px); }

@@ -1,0 +1,76 @@
+# Coface UI
+
+Open React components for agent products and dashboards. MIT licensed.
+
+**[Browse the components](https://dbrrt.github.io/coface-ui/)**
+
+## Install
+
+Requires React 19. The package is not on npm yet, so install it from GitHub:
+
+```sh
+npm install github:dbrrt/coface-ui
+```
+
+```tsx
+import "coface-ui/styles.css";
+import { ApprovalCard, TooltipProvider } from "coface-ui";
+
+export function App() {
+  return (
+    <TooltipProvider>
+      <div className="cf-root">
+        <ApprovalCard
+          title="Refund €240 to Ana Ruiz"
+          agent="Support agent"
+          risk="medium"
+          onDecide={(decision) => console.log(decision)}
+        />
+      </div>
+    </TooltipProvider>
+  );
+}
+```
+
+`cf-root` sets the page background, text colour and font. Leave it out to keep your own.
+
+## Theming
+
+Override any variable from [`01-tokens.css`](src/styles/01-tokens.css), globally or on a container:
+
+```css
+:root {
+  --cf-accent: light-dark(#5b3fd1, #b9a8ff);
+  --cf-radius: 4px;
+}
+```
+
+- Dark mode: put `class="dark"` or `data-theme="dark"` on any ancestor.
+- Dense dashboards: put `data-density="compact"` on `<html>`.
+
+Popups render at the end of `<body>`, so set these on `<html>` if they should apply there too.
+
+## Components
+
+| Group | Components |
+| --- | --- |
+| Actions | Button, IconButton, ToggleGroup |
+| Form controls | FormField, TextField, TextArea, Checkbox, Switch, Select |
+| Overlays | Tooltip, Popover, HoverCard, Dialog, AlertDialog, DropdownMenu |
+| Navigation | Breadcrumb, Pagination, SegmentedControl |
+| Surfaces | Card, Separator, ScrollArea |
+| Status | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, EmptyState |
+| Agents | StatusBadge, ToolCallCard, ApprovalCard, AgentPlan |
+
+The [analysis](docs/analysis/README.md) lists what is planned next.
+
+## Develop
+
+```sh
+npm install
+npm run dev        # gallery with live reload
+npm test
+npm run typecheck
+```
+
+Every push to `main` is tested, then published to GitHub Pages.

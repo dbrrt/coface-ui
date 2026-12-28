@@ -1,0 +1,42 @@
+/* The status rail on the left edge is shared by everything an agent runs. */
+.cf-run-card {
+  position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--cf-line); border-radius: var(--cf-radius);
+  background: var(--cf-surface); color: var(--cf-ink); box-shadow: var(--cf-shadow); font: var(--cf-text)/1.5 var(--cf-font);
+}
+.cf-run-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--cf-tone); transition: background var(--cf-speed); }
+
+.cf-tool-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 8px 12px 8px 14px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cf-tool-row:hover { background: var(--cf-subtle); }
+.cf-tool-row:focus-visible { outline-offset: -3px; }
+.cf-disclosure { flex: none; color: var(--cf-ink-muted); transition: transform var(--cf-speed) var(--cf-ease); }
+[aria-expanded="true"] > .cf-disclosure { transform: rotate(90deg); }
+.cf-tool-name { font: 550 0.8125rem/1.5 var(--cf-font-mono); }
+.cf-tool-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--cf-ink-muted); text-overflow: ellipsis; white-space: nowrap; }
+.cf-tool-panel { display: grid; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--cf-line); animation: cf-appear var(--cf-speed); }
+.cf-tool-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 8px 14px; border-top: 1px solid var(--cf-line); color: var(--cf-danger); }
+.cf-payload { min-width: 0; border-radius: var(--cf-radius-sm); background: var(--cf-subtle); }
+.cf-payload-head { display: flex; align-items: center; justify-content: space-between; padding: 3px 4px 0 10px; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); }
+.cf-payload pre { max-height: 240px; margin: 0; padding: 4px 10px 10px; overflow: auto; font: var(--cf-text-sm)/1.6 var(--cf-font-mono); }
+
+.cf-approval { display: grid; gap: 12px; padding: 14px var(--cf-pad) 14px calc(var(--cf-pad) + 2px); }
+.cf-approval-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.cf-approval-reason { margin: 0; }
+.cf-approval-preview { padding: 10px 12px; border-radius: var(--cf-radius-sm); background: var(--cf-subtle); overflow-x: auto; }
+.cf-approval-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cf-approval-foot .cf-time { margin-right: auto; }
+
+.cf-plan-steps { margin: 0; padding: 0 var(--cf-pad) 10px; list-style: none; }
+.cf-plan-steps li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 0; }
+.cf-plan-steps li:not(:last-child)::before { content: ""; position: absolute; top: calc(50% + 11px); bottom: calc(-50% + 11px); left: 10.5px; border-left: 1px solid var(--cf-line-strong); }
+.cf-plan-marker {
+  display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%;
+  background: color-mix(in oklab, var(--cf-tone) 14%, var(--cf-surface)); color: var(--cf-tone); font-size: 0.6875rem; font-weight: 600;
+}
+.cf-plan-text { display: grid; flex: 1; min-width: 0; }
+li[data-status="running"] .cf-plan-text > :first-child { font-weight: 600; }
+.cf-plan-input { flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--cf-radius-sm); background: none; color: inherit; font: inherit; }
+.cf-plan-input:hover { border-color: var(--cf-line); }
+.cf-plan-tools { display: flex; }
