@@ -10,40 +10,48 @@ const agents = [
 ] as const;
 
 export const Dashboard = () => (
-  <div style={{ display: "grid", gap: 20, maxWidth: 1080 }}>
+  <div style={{ display: "grid", gap: 24, maxWidth: 1080, margin: "0 auto" }}>
     <Breadcrumb items={[{ label: "Operations", href: "#operations" }, { label: "Agents" }]} />
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <h1 style={{ margin: 0, fontSize: 22 }}>Agents</h1>
+      <h1 style={{ margin: 0, fontSize: 24, lineHeight: 1.25, fontWeight: 650 }}>Agents</h1>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         <SegmentedControl aria-label="Show" options={[{ value: "all", label: "All", count: 4 }, { value: "attention", label: "Attention", count: 2 }]} />
         <Button variant="primary">New agent</Button>
       </div>
     </div>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", alignItems: "start", gap: 16 }}>
-      <Card title="Activity" headingLevel={2} flush>
-        <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-          {agents.map((agent) => (
-            <li key={agent.name} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderTop: "1px solid var(--cf-line)" }}>
-              <Avatar name={agent.name} kind="agent" decorative />
-              <span style={{ flex: 1 }}>{agent.name}<span className="cf-muted" style={{ display: "block" }}>{agent.note}</span></span>
-              <StatusBadge status={agent.status} />
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <ApprovalCard headingLevel={2} title="Refund €240 to Ana Ruiz" agent="Support replies" risk="medium" reason="The parcel was lost and the customer asked for a refund." />
-      <AgentPlan
-        headingLevel={2}
-        title="Invoice triage"
-        steps={[
-          { id: "1", title: "Collect open invoices", status: "done", durationMs: 1800 },
-          { id: "2", title: "Match purchase orders", status: "running" },
-          { id: "3", title: "Post to the ledger", status: "queued" },
-        ]}
-      />
-      <div style={{ display: "grid", gap: 10, minWidth: 0 }}>
-        <ToolCallCard name="search_invoices" status="done" summary="326 found" durationMs={1800} result={{ count: 326 }} />
-        <ToolCallCard name="web_search" status="failed" summary="Lead research" durationMs={420} error="Search quota reached." onRetry={() => {}} />
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 400px), 1fr))", alignItems: "start", gap: 20 }}>
+      <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
+        <Card title="Activity" headingLevel={2} action={<Button size="sm" variant="ghost">View all</Button>} flush>
+          <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+            {agents.map((agent) => (
+              <li key={agent.name} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 16px", borderTop: "1px solid var(--cf-line)" }}>
+                <Avatar name={agent.name} kind="agent" size={32} decorative />
+                <span style={{ flex: 1, fontWeight: 550 }}>{agent.name}<span className="cf-muted" style={{ display: "block", fontWeight: 400 }}>{agent.note}</span></span>
+                <StatusBadge status={agent.status} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
+          <ToolCallCard name="search_invoices" status="done" summary="326 found" durationMs={1800} result={{ count: 326 }} />
+          <ToolCallCard name="match_orders" status="running" summary="Comparing totals" />
+          <ToolCallCard name="web_search" status="failed" summary="Lead research" durationMs={420} error="Search quota reached." onRetry={() => {}} />
+        </div>
+      </div>
+      <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
+        <ApprovalCard headingLevel={2} title="Refund €240 to Ana Ruiz" agent="Support replies" risk="medium" reason="The parcel was lost and the customer asked for a refund.">
+          Order 88-2041, paid by card on 12 December
+        </ApprovalCard>
+        <AgentPlan
+          headingLevel={2}
+          title="Invoice triage"
+          steps={[
+            { id: "1", title: "Collect open invoices", status: "done", durationMs: 1800 },
+            { id: "2", title: "Match purchase orders", status: "running", detail: "212 of 326 checked" },
+            { id: "3", title: "Ask Finance about mismatches", status: "queued" },
+            { id: "4", title: "Post to the ledger", status: "queued" },
+          ]}
+        />
       </div>
     </div>
   </div>
