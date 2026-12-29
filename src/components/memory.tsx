@@ -645,7 +645,7 @@ export interface ContextAgent {
   modelIcon?: ReactNode;
 }
 
-export interface ContextCompaction {
+export interface ContextMapCompaction {
   before: ContextBlock[];
   summarized?: string[];
   dropped?: string[];
@@ -660,7 +660,7 @@ export interface ContextMapProps {
   agents?: ContextAgent[];
   agent?: string;
   onAgentChange?: (id: string) => void;
-  compaction?: ContextCompaction | null;
+  compaction?: ContextMapCompaction | null;
   view?: "before" | "after";
   onViewChange?: (view: "before" | "after") => void;
   status?: string;
@@ -761,7 +761,7 @@ export function ContextMap({
             <SegmentedControl
               aria-label="Compaction view"
               value={view}
-              onValueChange={(v) => setView(v as "before" | "after")}
+              onChange={(v) => setView(v as "before" | "after")}
               options={[
                 { value: "before", label: "Before" },
                 { value: "after", label: "After" },

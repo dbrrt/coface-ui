@@ -1016,7 +1016,7 @@ export function SourceMap({
           start: pos,
           end: pos + field.quote.length,
           field,
-          color: GOV_FIELD_COLORS[idx % GOV_FIELD_COLORS.length],
+          color: GOV_FIELD_COLORS[idx % GOV_FIELD_COLORS.length] ?? "var(--cf-accent)",
         });
       }
     });
@@ -1075,7 +1075,7 @@ export function SourceMap({
       </div>
 
       {!currentDoc ? (
-        <EmptyState title="No documents" detail="Provide source documents to map extracted fields." />
+        <EmptyState title="No documents" description="Provide source documents to map extracted fields." />
       ) : (
         <div className="cf-smap-grid">
           <div className="cf-smap-doc" tabIndex={0} aria-label="Source document text">

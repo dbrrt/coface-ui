@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { CheckIcon, CloseIcon, MinusIcon } from "../lib/icons.js";
-import { formatDuration } from "../lib/run.js";
+import { formatDuration, type Tone } from "../lib/run.js";
 import { Button } from "./actions.js";
 import { Avatar, Badge, EmptyState } from "./status.js";
 

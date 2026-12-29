@@ -368,7 +368,7 @@ export interface DecisionFlagText {
 
 export type DecisionText = string | DecisionFlagText | Array<string | DecisionFlagText>;
 
-export interface DecisionOption {
+export interface DecisionTreeOption {
   label: string;
   effects?: DecisionText[];
   pick?: boolean;
@@ -382,11 +382,11 @@ export interface Decision {
   model?: string;
   icon?: ReactNode;
   risk?: "high" | "medium" | "low";
-  options: DecisionOption[];
+  options: DecisionTreeOption[];
 }
 
 export type DecisionChoice =
-  | { index: number; option: DecisionOption }
+  | { index: number; option: DecisionTreeOption }
   | { other: string };
 
 export interface DecisionTreeHandle {
@@ -583,7 +583,7 @@ export const DecisionTree = forwardRef<DecisionTreeHandle, DecisionTreeProps>(fu
       </header>
 
       {!current ? (
-        <EmptyState title="No open decisions" detail="All agent branches have been decided." />
+        <EmptyState title="No open decisions" description="All agent branches have been decided." />
       ) : (
         <div className="cf-dtree-body" data-has-hover={hoveredBranch !== null || undefined}>
           <div className="cf-dtree-question">
@@ -872,7 +872,7 @@ export function JudgeBracket({
       </header>
 
       {rounds.length === 0 ? (
-        <EmptyState title="Need contenders" detail="Provide at least 2 contenders to build a bracket." />
+        <EmptyState title="Need contenders" description="Provide at least 2 contenders to build a bracket." />
       ) : (
         <>
           <div className="cf-bracket-grid">
@@ -1326,6 +1326,7 @@ export function ModelCascade({
       if (stopIdx >= 0) {
         for (let i = 0; i <= stopIdx; i++) {
           const t = tiers[i];
+          if (!t) continue;
           actualCost += t.kind === "person" ? (t.costPer1k ?? 0) : (t.costPer1k ?? 0) / 1000;
         }
       }
@@ -1389,7 +1390,7 @@ export function ModelCascade({
           {tiers.map((tier, idx) => {
             const tierItems = tierStats.counts.get(tier.id) ?? [];
             const sharePct = total > 0 ? Math.round((tierItems.length / total) * 100) : 0;
-            const tone = tier.tone ?? CASCADE_TONE_ORDER[idx % CASCADE_TONE_ORDER.length];
+            const tone = tier.tone ?? CASCADE_TONE_ORDER[idx % CASCADE_TONE_ORDER.length] ?? "blue";
             const color = cascadeToneColor(tone);
             const isActive = latest?.tier === tier.id;
             const costStr = tier.costPer1k !== undefined
@@ -1485,7 +1486,10 @@ export function FallbackChain({
   const isTrying = attempts.some((a) => a.status === "trying");
   const clockNow = useNow(isTrying && now === undefined);
   const currentNow = now ?? clockNow;
-  const [mountTime] = useState(() => currentNow);
+  const [mountTime, setMountTime] = useState<number | null>(() => currentNow);
+  useEffect(() => {
+    if (mountTime === null && currentNow !== null) setMountTime(currentNow);
+  }, [mountTime, currentNow]);
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const tryingIdx = attempts.findIndex((a) => a.status === "trying");
@@ -1493,11 +1497,12 @@ export function FallbackChain({
   const allFailed = attempts.length > 0 && attempts.every((a) => a.status === "failed");
 
   const totalDuration = attempts.reduce((sum, a) => sum + (a.durationMs ?? 0), 0);
-  const elapsedLive = isTrying ? Math.max(totalDuration, currentNow - mountTime) : totalDuration;
+  const liveDelta = currentNow !== null && mountTime !== null ? currentNow - mountTime : 0;
+  const elapsedLive = isTrying ? Math.max(totalDuration, liveDelta) : totalDuration;
   const totalCost = attempts.reduce((sum, a) => sum + (a.cost ?? 0), 0);
 
   const summaryText = answeredIdx >= 0
-    ? `Answered by ${attempts[answeredIdx].model} in ${formatShortMs(elapsedLive)}`
+    ? `Answered by ${attempts[answeredIdx]?.model ?? ""} in ${formatShortMs(elapsedLive)}`
     : allFailed
       ? `All ${attempts.length} models failed`
       : tryingIdx >= 0
@@ -1729,7 +1734,7 @@ export function CacheFlow({
           <SegmentedControl
             aria-label="Period"
             value={range}
-            onValueChange={setRange}
+            onChange={setRange}
             options={ranges.map((r) => ({ value: r.id, label: r.label }))}
           />
         )}
@@ -1997,7 +2002,7 @@ export function DecisionLoop({
       </div>
 
       {!current || !evaluation ? (
-        <EmptyState title="No events" detail="Provide events to observe decisions." />
+        <EmptyState title="No events" description="Provide events to observe decisions." />
       ) : (
         <div className="cf-dloop-grid">
           <div className="cf-dloop-col">
@@ -2237,7 +2242,7 @@ export function DecisionPipeline({
       </div>
 
       {!current ? (
-        <EmptyState title="No pipeline runs" detail="Provide runs to trace each typed call." />
+        <EmptyState title="No pipeline runs" description="Provide runs to trace each typed call." />
       ) : (
         <div className="cf-dpipe-body">
           <div className="cf-dpipe-input">
@@ -2737,7 +2742,7 @@ export function RerankList({
       </div>
 
       {!current ? (
-        <EmptyState title="No queries" detail="Provide queries and retrieved chunks." />
+        <EmptyState title="No queries" description="Provide queries and retrieved chunks." />
       ) : (
         <>
           <div className="cf-rerank-query">{current.query}</div>
