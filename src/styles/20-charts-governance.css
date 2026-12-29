@@ -43,8 +43,8 @@
 .cf-billing-pct { width: 112px; }
 
 /* Live run status, transit, browser session */
-.cf-island { border-radius: 14px; }
-.cf-island-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; }
+.cf-island { max-width: 100%; border-radius: 14px; }
+.cf-island-bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px 6px 12px; }
 .cf-island-toggle {
   display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; padding: 2px 4px;
   border: 0; border-radius: var(--cf-radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -99,7 +99,7 @@ button.cf-worker-cell:hover { background: light-dark(rgb(0 0 0 / 0.07), rgb(255 
 .cf-range-track { position: relative; width: 10px; flex: 1; border-radius: 999px; background: var(--cf-subtle); }
 .cf-range-span { position: absolute; left: 0; right: 0; border-radius: inherit; background: var(--cf-accent); }
 
-.cf-activity-matrix td { padding: 6px var(--cf-pad); }
+.cf-activity-matrix :is(th, td):not(:first-child) { padding: 6px 10px; }
 .cf-heat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--cf-subtle); }
 .cf-heat-dot[data-level="1"] { background: color-mix(in srgb, var(--cf-accent) 25%, var(--cf-surface)); }
 .cf-heat-dot[data-level="2"] { background: color-mix(in srgb, var(--cf-accent) 48%, var(--cf-surface)); }

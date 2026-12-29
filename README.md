@@ -56,16 +56,17 @@ Popups render at the end of `<body>`, so set these on `<html>` if they should ap
 
 | Group | Components |
 | --- | --- |
-| Actions | Button, IconButton, ToggleGroup |
-| Form controls | FormField, TextField, TextArea, Checkbox, Switch, Select, Combobox, DateRangeField, Dropzone, StepperForm |
-| Overlays | Tooltip, Popover, HoverCard, Dialog, AlertDialog, DropdownMenu, CommandMenu, ToastProvider |
-| Navigation | Breadcrumb, Pagination, SegmentedControl |
-| Surfaces | Card, Separator, ScrollArea |
-| Status | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, EmptyState |
-| Agents | StatusBadge, ToolCallCard, ApprovalCard, AgentPlan, ActivityLog, IncidentCard, AgentMonitor, AgentLanes, ChangeLedger, WorkQueue, TaskCard, TaskColumn, SteeringInput, AwayRecap, SequenceDiagram, AgentInbox, AgentFindings, AgentGroup, HandoffTrail, AgentHealth, RunHistory, AgentTree, AgentNetwork |
+| Actions | Button, IconButton, ToggleGroup, ReactionBar |
+| Form controls | FormField, TextField, TextArea, NumberInput, OtpInput, Rating, TagInput, Checkbox, Switch, Select, Combobox, DatePicker, DateRangeField, TimePicker, ColorPicker, FilterMenu, Dropzone, StepperForm, IntegrationSettings |
+| Overlays | Tooltip, TooltipProvider, Popover, HoverCard, Dialog, DialogClose, AlertDialog, DropdownMenu, ContextMenu, CommandMenu, ProfileMenu, IntegrationPicker, ToastProvider |
+| Navigation | Breadcrumb, Pagination, SegmentedControl, TreeView |
+| Surfaces | Card, Separator, ScrollArea, ResizableSplit |
+| Status & feedback | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, SkeletonGroup, EmptyState, NotificationStack, ProgressTracker, SetupGuide, TipsPanel, ChangeSummary, SmartRecommendation, ProjectCard |
+| Agents & governance | StatusBadge, ToolCallCard, ApprovalCard, ApprovalQueue, ReviewCenter, ExtractionReview, ConfidenceGate, ConflictRadar, BillingSchedule, AgentPlan, ActivityLog, IncidentCard, AgentMonitor, AgentIsland, RunningNow, RunTransit, SessionBrowser, ResearchProgress, AgentLanes, ChangeLedger, WorkQueue, TaskCard, TaskColumn, SteeringInput, AwayRecap, SequenceDiagram, AgentInbox, AgentFindings, AgentGroup, HandoffTrail, AgentHealth, RunHistory, AgentTree, AgentNetwork |
+| Scheduling, routing & evals | WorkerPool, ScheduledRuns, ParallelAttempts, PlanActualTimeline, InferenceTrace, BranchHistory, EvalLoop, RootCauseTree, ModelRouter, GuardrailFunnel, DecisionMatrix |
 | Review | DecisionCard, PermissionRequest, AutonomyControl, HelpRequest, ContextUsage, MemoryPanel |
-| Chat | ChatComposer, ModelPicker, SourcedAnswer |
-| Data | StatCard, TrendChart, UsageMeter, DataTable |
+| Chat & authoring | ChatComposer, ModelPicker, SourcedAnswer, CodeBlock, ThinkingIndicator, ReasoningSummary, MessageActions, ResponseStream, CommentThread, InlineDiff, PromptLibrary, EmailComposer, WritingAssistant, VoiceSession |
+| Data & observability | StatCard, TrendChart, UsageMeter, DataTable, KpiChart, BreakdownChart, MeteringChart, TokenForecast, ExperimentCard, EventCalendar, ModelFit, ContextCompaction, RepoMap, AgentTimeSplit, LatencyRange, TokenBudget, ToolActivity |
 | Traces | TraceWaterfall, FlameGraph, FlowEditor |
 | Effects | ContentSwap, GradientBackdrop, GradientText |
 

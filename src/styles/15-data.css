@@ -23,7 +23,7 @@
 .cf-usage strong { color: var(--cf-tone); font-weight: 500; }
 
 /* Tables */
-.cf-table-scroll { overflow-x: auto; }
+.cf-table-scroll { position: relative; overflow-x: auto; }
 .cf-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .cf-table :is(th, td) { padding: 8px var(--cf-pad); border-top: 0.5px solid var(--cf-line-hover); font-weight: 400; text-align: left; white-space: nowrap; }
 .cf-table [data-align="end"] { text-align: right; }

@@ -8,8 +8,8 @@
 .cf-reaction:hover { background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.12)); }
 .cf-reaction[aria-pressed="true"] { background: color-mix(in srgb, var(--cf-accent) 14%, var(--cf-surface)); box-shadow: inset 0 0 0 1px var(--cf-accent); }
 
-.cf-number { overflow: hidden; }
-.cf-number-input { text-align: center; font-variant-numeric: tabular-nums; }
+.cf-number { min-width: 0; overflow: hidden; }
+.cf-number-input { width: 0; min-width: 0; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .cf-number-btn {
   display: grid; place-items: center; flex: none; width: var(--cf-field); height: 100%;
   border: 0; background: none; color: var(--cf-ink-muted); cursor: pointer;

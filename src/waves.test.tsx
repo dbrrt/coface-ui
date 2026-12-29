@@ -37,7 +37,7 @@ describe("extended controls & pickers", () => {
         <TagInput label="Tags" defaultValue={["vat"]} maxTags={2} onChange={onTags} />
       </>,
     );
-    const digits = screen.getAllByRole("textbox", { name: /Digit \d of 4/ });
+    const digits = screen.getAllByRole("textbox", { name: /digit \d of 4/i });
     await userEvent.click(digits[0]!);
     await userEvent.paste("4829");
     expect(onComplete).toHaveBeenCalledWith("4829");
@@ -49,7 +49,7 @@ describe("extended controls & pickers", () => {
     await userEvent.type(tagInput, "eu{Enter}");
     expect(onTags).toHaveBeenLastCalledWith(["vat", "eu"]);
     await userEvent.type(tagInput, "extra{Enter}");
-    expect(screen.getByRole("alert")).toHaveTextContent("Maximum 2 tags");
+    expect(screen.getByRole("alert")).toHaveTextContent("Up to 2 tags allowed.");
   });
 
   it("parses time text, picks dates, and toggles filter chips", async () => {
@@ -128,7 +128,7 @@ describe("workspace navigation & feedback", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dismiss Done" }));
     expect(onDismiss).toHaveBeenCalledWith("n1");
 
-    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply suggestion" }));
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledOnce();
   });
@@ -159,7 +159,7 @@ describe("chat authoring & editing", () => {
         />
       </>,
     );
-    await userEvent.type(screen.getByLabelText("Queue guidance for next step"), "Check VAT{Enter}");
+    await userEvent.type(screen.getByLabelText("Queue follow-up guidance"), "Check VAT{Enter}");
     expect(onQueue).toHaveBeenCalledWith("Check VAT");
 
     await userEvent.click(screen.getByRole("button", { name: "Resolve" }));
@@ -224,7 +224,7 @@ describe("charts, governance, live runs & routing", () => {
         <GateWrap />
       </>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Approve" })[0]!);
     expect(onQueue).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }), "approved");
 
     const options = screen.getAllByRole("option");

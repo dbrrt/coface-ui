@@ -32,7 +32,7 @@
 .cf-toggle[data-pressed] { background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1)); color: var(--cf-ink); }
 .cf-toggle[data-disabled] { opacity: 0.4; cursor: not-allowed; }
 
-.cf-field { display: grid; gap: 6px; min-width: 0; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
+.cf-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
 .cf-field-label { font-weight: 500; }
 .cf-field-required { color: var(--cf-danger); }
 .cf-field-optional, .cf-field-hint, .cf-field-count { color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-weight: 400; }
