@@ -29,3 +29,20 @@ export function useControlled<T>(
   );
   return [value === undefined ? internal : value, set];
 }
+
+/** Runs an action that may be asynchronous. Keeps whether it is busy and whether the last run failed. */
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = useCallback(async (action: () => unknown) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await action();
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+  }, []);
+  return { busy, failed, run };
+}

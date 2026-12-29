@@ -57,12 +57,16 @@ Popups render at the end of `<body>`, so set these on `<html>` if they should ap
 | Group | Components |
 | --- | --- |
 | Actions | Button, IconButton, ToggleGroup |
-| Form controls | FormField, TextField, TextArea, Checkbox, Switch, Select |
-| Overlays | Tooltip, Popover, HoverCard, Dialog, AlertDialog, DropdownMenu |
+| Form controls | FormField, TextField, TextArea, Checkbox, Switch, Select, Combobox, DateRangeField, Dropzone, StepperForm |
+| Overlays | Tooltip, Popover, HoverCard, Dialog, AlertDialog, DropdownMenu, CommandMenu, ToastProvider |
 | Navigation | Breadcrumb, Pagination, SegmentedControl |
 | Surfaces | Card, Separator, ScrollArea |
 | Status | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, EmptyState |
 | Agents | StatusBadge, ToolCallCard, ApprovalCard, AgentPlan, ActivityLog, IncidentCard, AgentMonitor, AgentLanes, ChangeLedger, WorkQueue, TaskCard, TaskColumn, SteeringInput, AwayRecap, SequenceDiagram, AgentInbox, AgentFindings, AgentGroup, HandoffTrail, AgentHealth, RunHistory, AgentTree, AgentNetwork |
+| Review | DecisionCard, PermissionRequest, AutonomyControl, HelpRequest, ContextUsage, MemoryPanel |
+| Chat | ChatComposer, ModelPicker, SourcedAnswer |
+| Data | StatCard, TrendChart, UsageMeter, DataTable |
+| Traces | TraceWaterfall, FlameGraph, FlowEditor |
 | Effects | ContentSwap, GradientBackdrop, GradientText |
 
 The [analysis](docs/analysis/README.md) lists what is planned next.

@@ -32,3 +32,10 @@ export function nearest(samples: Sample[], at: number): number {
   });
   return best;
 }
+
+/** The next round number at or above a value, for the top of an axis. */
+export function niceMax(value: number): number {
+  if (!(value > 0)) return 1;
+  const unit = 10 ** Math.floor(Math.log10(value));
+  return ([1, 2, 5, 10].find((step) => step * unit >= value) ?? 10) * unit;
+}
