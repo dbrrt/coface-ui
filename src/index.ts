@@ -1,5 +1,7 @@
 export * from "./components/actions.js";
 export * from "./components/activity.js";
+export * from "./components/agent-finder.js";
+export * from "./components/agent-flame-graph.js";
 export * from "./components/agents.js";
 export * from "./components/authoring.js";
 export * from "./components/charts-extra.js";
