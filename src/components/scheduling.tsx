@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { useControlled } from "../lib/hooks.js";
 import { formatDuration, statusLabel, statusTone, type RunStatus, type Tone } from "../lib/run.js";
 import { Button } from "./actions.js";
 import { Badge } from "./status.js";
@@ -284,6 +285,364 @@ export function InferenceTrace({ title = "Inference trace", model, phases, headi
               <span className="cf-time">{formatDuration(p.durationMs)}</span>
             </li>
           ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export interface DelegateTask {
+  id: string;
+  title: string;
+  estimateMs: number;
+  assigneeId?: string | null;
+  priority?: "low" | "medium" | "high";
+}
+
+export interface DelegateAgent {
+  id: string;
+  name: string;
+  capacityMs?: number;
+}
+
+export interface DelegateBoardProps {
+  title?: string;
+  agents: DelegateAgent[];
+  tasks: DelegateTask[];
+  onAssign?: (taskId: string, agentId: string | null) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Assign work across agents via drag or keyboard selection with projected finish times. */
+export function DelegateBoard({
+  title = "Delegate work", agents, tasks, onAssign, headingLevel = 3, className,
+}: DelegateBoardProps) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+
+  const unassigned = tasks.filter((t) => !t.assigneeId);
+
+  const move = (taskId: string, targetAgentId: string | null) => {
+    setDraggingId(null);
+    onAssign?.(taskId, targetAgentId);
+  };
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <span className="cf-muted" role="status">{unassigned.length} unassigned</span>
+      </header>
+      <div className="cf-card-body cf-delegate-grid">
+        <div
+          className="cf-delegate-col"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (draggingId) move(draggingId, null);
+          }}
+        >
+          <div className="cf-delegate-head">
+            <strong>Backlog</strong>
+            <span className="cf-time">{unassigned.length}</span>
+          </div>
+          <ul className="cf-delegate-list" aria-label="Unassigned tasks">
+            {unassigned.map((task) => (
+              <li
+                key={task.id}
+                className="cf-run-card cf-delegate-task"
+                draggable={Boolean(onAssign)}
+                onDragStart={() => setDraggingId(task.id)}
+              >
+                <span className="cf-delegate-task-title">{task.title}</span>
+                <span className="cf-time">{formatDuration(task.estimateMs)}</span>
+                {onAssign && (
+                  <select
+                    aria-label={`Assign ${task.title}`}
+                    className="cf-select"
+                    value=""
+                    onChange={(e) => move(task.id, e.target.value || null)}
+                  >
+                    <option value="">Assign to…</option>
+                    {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {agents.map((agent) => {
+          const mine = tasks.filter((t) => t.assigneeId === agent.id);
+          const projectedMs = mine.reduce((acc, t) => acc + t.estimateMs, 0);
+          const over = agent.capacityMs !== undefined && projectedMs > agent.capacityMs;
+          return (
+            <div
+              key={agent.id}
+              className="cf-delegate-col"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (draggingId) move(draggingId, agent.id);
+              }}
+            >
+              <div className="cf-delegate-head">
+                <strong>{agent.name}</strong>
+                <Badge tone={over ? "warning" : "neutral"}>ETA {formatDuration(projectedMs)}</Badge>
+              </div>
+              <ul className="cf-delegate-list" aria-label={`Tasks for ${agent.name}`}>
+                {mine.map((task) => (
+                  <li
+                    key={task.id}
+                    className="cf-run-card cf-delegate-task"
+                    draggable={Boolean(onAssign)}
+                    onDragStart={() => setDraggingId(task.id)}
+                  >
+                    <span className="cf-delegate-task-title">{task.title}</span>
+                    <span className="cf-time">{formatDuration(task.estimateMs)}</span>
+                    {onAssign && (
+                      <Button size="sm" variant="ghost" onClick={() => move(task.id, null)}>Unassign</Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export interface RunWindowValue {
+  startHour: number;
+  endHour: number;
+}
+
+export interface RunWindowProps {
+  title?: string;
+  value?: RunWindowValue;
+  defaultValue?: RunWindowValue;
+  onChange?: (value: RunWindowValue) => void;
+  minHours?: number;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+function fmtHour(h: number): string {
+  const hrs = Math.floor(h) % 24;
+  const mins = Math.round((h - Math.floor(h)) * 60);
+  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+}
+
+/** Interactive permitted run window selector with start/end bounds and keyboard controls. */
+export function RunWindow({
+  title = "Permitted run window", value, defaultValue = { startHour: 9, endHour: 17 }, onChange, minHours = 1, headingLevel = 3, className,
+}: RunWindowProps) {
+  const [win, setWin] = useControlled(value, defaultValue, onChange);
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+
+  const updateStart = (next: number) => {
+    const clamped = Math.max(0, Math.min(win.endHour - minHours, next));
+    setWin({ startHour: clamped, endHour: win.endHour });
+  };
+  const updateEnd = (next: number) => {
+    const clamped = Math.min(24, Math.max(win.startHour + minHours, next));
+    setWin({ startHour: win.startHour, endHour: clamped });
+  };
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <Badge tone="accent">{fmtHour(win.startHour)} – {fmtHour(win.endHour)} ({win.endHour - win.startHour}h)</Badge>
+      </header>
+      <div className="cf-card-body cf-decision">
+        <div className="cf-window-track" aria-hidden="true">
+          <span
+            className="cf-window-fill"
+            style={{ left: `${(win.startHour / 24) * 100}%`, width: `${((win.endHour - win.startHour) / 24) * 100}%` }}
+          />
+        </div>
+        <div className="cf-window-controls">
+          <label className="cf-window-field">
+            <span className="cf-muted">Start ({fmtHour(win.startHour)})</span>
+            <input
+              type="range"
+              min={0}
+              max={24 - minHours}
+              step={1}
+              value={win.startHour}
+              aria-label="Window start hour"
+              onChange={(e) => updateStart(Number(e.target.value))}
+            />
+          </label>
+          <label className="cf-window-field">
+            <span className="cf-muted">End ({fmtHour(win.endHour)})</span>
+            <input
+              type="range"
+              min={minHours}
+              max={24}
+              step={1}
+              value={win.endHour}
+              aria-label="Window end hour"
+              onChange={(e) => updateEnd(Number(e.target.value))}
+            />
+          </label>
+        </div>
+      </div>
+      <footer className="cf-card-foot">
+        <Button size="sm" variant="ghost" onClick={() => setWin({ startHour: 0, endHour: 6 })}>Off-peak</Button>
+        <Button size="sm" variant="ghost" onClick={() => setWin({ startHour: 9, endHour: 17 })}>Business</Button>
+        <Button size="sm" variant="ghost" onClick={() => setWin({ startHour: 0, endHour: 24 })}>24/7</Button>
+      </footer>
+    </section>
+  );
+}
+
+export interface RateLimitRun {
+  id: string;
+  title: string;
+  load: number;
+}
+
+export interface RateLimitSlot {
+  id: string;
+  label: string;
+  runs: RateLimitRun[];
+}
+
+export interface RateLimitPlannerProps {
+  title?: string;
+  limit: number;
+  unit?: string;
+  slots: RateLimitSlot[];
+  onReschedule?: (runId: string, toSlotId: string) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Reschedule runs across time slots to flatten peak load under a rate limit. */
+export function RateLimitPlanner({
+  title = "Rate limit planner", limit, unit = "RPM", slots, onReschedule, headingLevel = 3, className,
+}: RateLimitPlannerProps) {
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const maxLoad = Math.max(limit, ...slots.map((s) => s.runs.reduce((a, r) => a + r.load, 0)), 1);
+  const overCount = slots.filter((s) => s.runs.reduce((a, r) => a + r.load, 0) > limit).length;
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <Badge tone={overCount > 0 ? "warning" : "success"}>
+          {overCount > 0 ? `${overCount} over ${limit} ${unit}` : `Under ${limit} ${unit}`}
+        </Badge>
+      </header>
+      <div className="cf-card-body">
+        <ul className="cf-rows" aria-labelledby={titleId}>
+          {slots.map((slot, slotIdx) => {
+            const load = slot.runs.reduce((a, r) => a + r.load, 0);
+            const over = load > limit;
+            return (
+              <li key={slot.id} className="cf-decision">
+                <div className="cf-change-row">
+                  <strong>{slot.label}</strong>
+                  <span className="cf-bar" role="progressbar" aria-label={`${slot.label} load`} aria-valuenow={load} aria-valuemax={maxLoad}>
+                    <span style={{ width: `${Math.min(100, (load / maxLoad) * 100)}%`, background: over ? "var(--cf-danger)" : "var(--cf-accent)" }} />
+                  </span>
+                  <span className="cf-time">{load} / {limit} {unit}</span>
+                </div>
+                {slot.runs.length > 0 && (
+                  <div className="cf-rate-runs">
+                    {slot.runs.map((run) => (
+                      <div key={run.id} className="cf-rate-chip">
+                        <span>{run.title}</span>
+                        <span className="cf-time">{run.load}</span>
+                        {onReschedule && slotIdx + 1 < slots.length && (
+                          <Button size="sm" variant="ghost" onClick={() => onReschedule(run.id, slots[slotIdx + 1]!.id)}>
+                            Move to {slots[slotIdx + 1]!.label}
+                          </Button>
+                        )}
+                        {onReschedule && slotIdx > 0 && (
+                          <Button size="sm" variant="ghost" onClick={() => onReschedule(run.id, slots[slotIdx - 1]!.id)}>
+                            Back to {slots[slotIdx - 1]!.label}
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export interface RoadmapMilestone {
+  id: string;
+  title: string;
+  agent?: string;
+  plannedStartDay: number;
+  plannedEndDay: number;
+  forecastEndDay?: number;
+  status: RunStatus;
+}
+
+export interface AgentRoadmapProps {
+  title?: string;
+  totalDays: number;
+  currentDay?: number;
+  milestones: RoadmapMilestone[];
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Multi-week agent roadmap showing planned intervals vs forecast slip. */
+export function AgentRoadmap({
+  title = "Agent roadmap", totalDays, currentDay, milestones, headingLevel = 3, className,
+}: AgentRoadmapProps) {
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const span = Math.max(1, totalDays);
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        {currentDay !== undefined && <span className="cf-time">Day {currentDay} of {span}</span>}
+      </header>
+      <div className="cf-card-body">
+        <ul className="cf-plan-actual" aria-labelledby={titleId}>
+          {milestones.map((m) => {
+            const slip = m.forecastEndDay !== undefined ? m.forecastEndDay - m.plannedEndDay : 0;
+            const leftPct = (m.plannedStartDay / span) * 100;
+            const planPct = Math.max(2, ((m.plannedEndDay - m.plannedStartDay) / span) * 100);
+            const forecastPct = m.forecastEndDay !== undefined ? Math.max(2, ((m.forecastEndDay - m.plannedStartDay) / span) * 100) : planPct;
+            return (
+              <li key={m.id}>
+                <div className="cf-change-row">
+                  <span className="cf-fold-text">
+                    <strong>{m.title}</strong>
+                    {m.agent && <span className="cf-muted">{m.agent}</span>}
+                  </span>
+                  {slip > 0 && <Badge tone="warning">+{slip}d slip</Badge>}
+                  <Badge tone={statusTone[m.status]}>{statusLabel[m.status]}</Badge>
+                </div>
+                <div className="cf-roadmap-track" role="img" aria-label={`${m.title}: planned days ${m.plannedStartDay} to ${m.plannedEndDay}${slip > 0 ? `, forecast +${slip}d slip` : ""}`}>
+                  <span className="cf-roadmap-plan" style={{ left: `${leftPct}%`, width: `${planPct}%` }} />
+                  {slip > 0 && (
+                    <span className="cf-roadmap-slip" style={{ left: `${leftPct + planPct}%`, width: `${Math.max(0, forecastPct - planPct)}%` }} />
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

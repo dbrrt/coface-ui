@@ -1,11 +1,12 @@
 "use client";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
+import { CloseIcon } from "../lib/icons.js";
 import type { Tone } from "../lib/run.js";
 import { Button } from "./actions.js";
 import { NumberInput } from "./controls-extra.js";
 import { TextField } from "./fields.js";
-import { Badge } from "./status.js";
+import { Avatar, Badge, EmptyState } from "./status.js";
 
 export interface QueueApprovalItem {
   id: string;
@@ -374,3 +375,806 @@ export function BillingSchedule({ title = "Billing schedule", totalAmount, curre
     </section>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Shared helpers for governance.tsx                                   */
+/* ------------------------------------------------------------------ */
+
+const GOV_FIELD_COLORS = [
+  "var(--cf-accent, #2563eb)",
+  "var(--cf-purple, #7c3aed)",
+  "var(--cf-teal, #0d9488)",
+  "var(--cf-orange, #ea580c)",
+  "var(--cf-pink, #db2777)",
+  "var(--cf-success, #16a34a)",
+];
+
+function GovPixelMark({ seed, color, active = false, size = 18 }: { seed: string; color?: string; active?: boolean; size?: number }) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  const cells: number[] = [];
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 2; col++) {
+      if (((hash >> (row * 2 + col)) & 1) === 1) {
+        cells.push(row * 4 + col, row * 4 + (3 - col));
+      }
+    }
+  }
+  if (cells.length === 0) cells.push(5, 6, 9, 10);
+  return (
+    <span
+      className={cx("cf-pixel-mark", active && "cf-pixel-twinkle")}
+      style={{ "--cf-mark-color": color ?? "var(--cf-accent)", width: size, height: size } as CSSProperties}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 4 4" width={size} height={size}>
+        {cells.map((idx) => (
+          <rect key={idx} x={idx % 4} y={Math.floor(idx / 4)} width="0.92" height="0.92" rx="0.15" fill="currentColor" />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. ThreatModel                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface ThreatNode {
+  id: string;
+  name: string;
+  detail?: string;
+  kind: "person" | "agent" | "service" | "store";
+  col: number;
+  row: number;
+  photo?: string;
+  logo?: ReactNode;
+  color?: string;
+  tags?: string[];
+}
+
+export interface ThreatBoundary {
+  id: string;
+  label: string;
+  nodes: string[];
+}
+
+export interface ThreatFlow {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+  data?: "pii" | "secret" | "internal" | "public";
+  encrypted?: boolean;
+  redacted?: boolean;
+  risk?: { level: "high" | "medium"; reason?: string; fix?: string };
+}
+
+export interface ThreatModelProps {
+  name: string;
+  nodes: ThreatNode[];
+  boundaries?: ThreatBoundary[];
+  flows: ThreatFlow[];
+  trace?: string[];
+  pace?: number;
+  onResolve?: (flowId: string) => void;
+  className?: string;
+}
+
+/** Data-flow diagram with trust boundaries highlighting PII/secret exposures and actionable fixes. */
+export function ThreatModel({
+  name,
+  nodes,
+  boundaries = [],
+  flows,
+  trace,
+  pace = 1300,
+  onResolve,
+  className,
+}: ThreatModelProps) {
+  const [selected, setSelected] = useState<{ kind: "node" | "flow"; id: string } | null>(null);
+  const [resolvedIds, setResolvedIds] = useState<string[]>([]);
+  const [hoveredFlowId, setHoveredFlowId] = useState<string | null>(null);
+  const [traceIdx, setTraceIdx] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  const traceList = trace && trace.length > 0 ? trace : flows.map((f) => f.id);
+  const activeFlowId = traceList[traceIdx % Math.max(1, traceList.length)];
+
+  useEffect(() => {
+    if (selected || traceList.length <= 1) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const ms = Math.min(4000, Math.max(500, pace));
+    const id = window.setInterval(() => {
+      setTraceIdx((i) => (i + 1) % traceList.length);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [selected, traceList.length, pace]);
+
+  useEffect(() => {
+    if (selected) {
+      dialogRef.current?.focus();
+    }
+  }, [selected]);
+
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const boundaryOf = (nodeId: string) => boundaries.find((b) => b.nodes.includes(nodeId));
+
+  const effectiveFlows = flows.map((f) =>
+    resolvedIds.includes(f.id) ? { ...f, risk: undefined, encrypted: true, redacted: true } : f,
+  );
+  const selectedNode = selected?.kind === "node" ? nodeMap.get(selected.id) : undefined;
+  const selectedFlow = selected?.kind === "flow" ? effectiveFlows.find((f) => f.id === selected.id) : undefined;
+  const activeFlow = effectiveFlows.find((f) => f.id === activeFlowId);
+
+  const closeCard = () => {
+    setSelected(null);
+    triggerRef.current?.focus();
+  };
+
+  return (
+    <section
+      className={cx("cf-tmodel", className)}
+      aria-label={name}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && selected) {
+          e.preventDefault();
+          closeCard();
+        }
+      }}
+    >
+      <div className="cf-sr" role="status" aria-live="polite">
+        {activeFlow
+          ? `Tracing ${activeFlow.label}: ${nodeMap.get(activeFlow.from)?.name ?? activeFlow.from} to ${nodeMap.get(activeFlow.to)?.name ?? activeFlow.to}${activeFlow.risk ? `, ${activeFlow.risk.level} risk` : ""}`
+          : name}
+      </div>
+
+      {boundaries.length > 0 && (
+        <div className="cf-tmodel-boundaries">
+          {boundaries.map((b) => (
+            <div key={b.id} className="cf-tmodel-boundary">
+              <Badge tone="neutral">{b.label}</Badge>
+              <span className="cf-muted">
+                {b.nodes.map((nid) => nodeMap.get(nid)?.name ?? nid).join(", ")}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="cf-tmodel-grid">
+        {nodes.map((n) => {
+          const touching = effectiveFlows.filter((f) => f.from === n.id || f.to === n.id);
+          const openRisks = touching.filter((f) => Boolean(f.risk));
+          const hasPii = touching.some((f) => f.data === "pii");
+          const boundary = boundaryOf(n.id);
+          const isTarget = activeFlow?.to === n.id;
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className="cf-tmodel-node"
+              data-kind={n.kind}
+              data-active={isTarget || undefined}
+              data-risk={openRisks.some((r) => r.risk?.level === "high") ? "high" : openRisks.length > 0 ? "medium" : undefined}
+              style={{ gridColumn: Math.max(1, Math.round(n.col * 2)), gridRow: Math.max(1, Math.round(n.row * 2)) }}
+              aria-expanded={selected?.kind === "node" && selected.id === n.id}
+              aria-label={`${n.name}, ${n.kind}, ${touching.length} flows, ${openRisks.length} open risks`}
+              onClick={(e) => {
+                triggerRef.current = e.currentTarget;
+                setSelected(selected?.kind === "node" && selected.id === n.id ? null : { kind: "node", id: n.id });
+              }}
+            >
+              <div className="cf-int-head">
+                {n.kind === "person" ? (
+                  <Avatar name={n.name} src={n.photo} size={24} decorative />
+                ) : n.kind === "agent" ? (
+                  <GovPixelMark seed={n.id} color={n.color} active={activeFlow?.from === n.id && Boolean(activeFlow?.risk)} />
+                ) : n.logo ? (
+                  n.logo
+                ) : (
+                  <Badge tone="neutral">{n.kind === "store" ? "DB" : "SVC"}</Badge>
+                )}
+                <div className="cf-fold-text">
+                  <strong>{n.name}</strong>
+                  {n.detail && <span className="cf-muted">{n.detail}</span>}
+                </div>
+              </div>
+              <div className="cf-tmodel-tags">
+                {boundary && <Badge tone="neutral">{boundary.label}</Badge>}
+                {n.tags?.slice(0, 3).map((tag) => (
+                  <Badge key={tag} tone="neutral">{tag}</Badge>
+                ))}
+                {hasPii && <Badge tone="warning">PII</Badge>}
+                {openRisks.length > 0 ? (
+                  <Badge tone={openRisks.some((r) => r.risk?.level === "high") ? "danger" : "warning"}>
+                    {openRisks.length} {openRisks.length === 1 ? "risk" : "risks"}
+                  </Badge>
+                ) : (
+                  <span className="cf-time">{touching.length} flows</span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="cf-tmodel-flows" aria-label="Data flows">
+        {effectiveFlows.map((f) => {
+          const fromNode = nodeMap.get(f.from);
+          const toNode = nodeMap.get(f.to);
+          const isTracing = activeFlowId === f.id;
+          const isHovered = hoveredFlowId === f.id;
+          const tipId = `${f.id}-tip`;
+          const crossBoundary = boundaryOf(f.from)?.id !== boundaryOf(f.to)?.id;
+          return (
+            <div key={f.id} className="cf-tmodel-flow-item">
+              <button
+                type="button"
+                className="cf-tmodel-flow-btn"
+                data-risk={f.risk?.level}
+                data-tracing={isTracing || undefined}
+                aria-expanded={selected?.kind === "flow" && selected.id === f.id}
+                aria-describedby={isHovered ? tipId : undefined}
+                aria-label={`${f.label}, ${fromNode?.name ?? f.from} to ${toNode?.name ?? f.to}${f.risk ? `, ${f.risk.level} risk` : ""}`}
+                onMouseEnter={() => setHoveredFlowId(f.id)}
+                onMouseLeave={() => setHoveredFlowId(null)}
+                onFocus={() => setHoveredFlowId(f.id)}
+                onBlur={() => setHoveredFlowId(null)}
+                onClick={(e) => {
+                  triggerRef.current = e.currentTarget;
+                  setSelected(selected?.kind === "flow" && selected.id === f.id ? null : { kind: "flow", id: f.id });
+                }}
+              >
+                <span className="cf-tmodel-flow-badge" data-risk={f.risk?.level}>
+                  {f.risk ? "!" : f.encrypted ? "🔒" : "•"}
+                </span>
+                <span className="cf-tmodel-route" dir="ltr">
+                  {fromNode?.name ?? f.from} → {toNode?.name ?? f.to}
+                </span>
+                <span className="cf-muted">{f.label}</span>
+                {f.data && f.data !== "internal" && <Badge tone={f.data === "pii" || f.data === "secret" ? "warning" : "neutral"}>{f.data.toUpperCase()}</Badge>}
+                {crossBoundary && <Badge tone="neutral">Cross-boundary</Badge>}
+                {f.risk && <Badge tone={f.risk.level === "high" ? "danger" : "warning"}>{f.risk.level} risk</Badge>}
+              </button>
+              {isHovered && (
+                <div id={tipId} role="tooltip" className="cf-tmodel-tip">
+                  {f.label} ({f.data ?? "internal"})
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {selectedNode && (
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-label={selectedNode.name}
+          className="cf-tmodel-card"
+        >
+          <header className="cf-card-head">
+            <strong>{selectedNode.name}</strong>
+            <Button size="sm" variant="ghost" onClick={closeCard} aria-label="Close card">
+              <CloseIcon />
+            </Button>
+          </header>
+          <div className="cf-tmodel-card-meta">
+            <span>Kind: {selectedNode.kind}</span>
+            {boundaryOf(selectedNode.id) && <span>Boundary: {boundaryOf(selectedNode.id)?.label}</span>}
+          </div>
+          <ul className="cf-rows">
+            {effectiveFlows
+              .filter((f) => f.from === selectedNode.id || f.to === selectedNode.id)
+              .map((f) => (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    className="cf-tmodel-flow-btn"
+                    onClick={() => setSelected({ kind: "flow", id: f.id })}
+                  >
+                    <span dir="ltr">{nodeMap.get(f.from)?.name ?? f.from} → {nodeMap.get(f.to)?.name ?? f.to}</span>
+                    <span className="cf-muted">{f.label}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
+      {selectedFlow && (
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-label={selectedFlow.label}
+          className="cf-tmodel-card"
+        >
+          <header className="cf-card-head">
+            <strong>{selectedFlow.label}</strong>
+            <Button size="sm" variant="ghost" onClick={closeCard} aria-label="Close card">
+              <CloseIcon />
+            </Button>
+          </header>
+          <div className="cf-tmodel-card-meta">
+            <span dir="ltr">Route: {nodeMap.get(selectedFlow.from)?.name ?? selectedFlow.from} → {nodeMap.get(selectedFlow.to)?.name ?? selectedFlow.to}</span>
+            <span>Data: {selectedFlow.data ?? "internal"}</span>
+            <span>Encrypted: {selectedFlow.encrypted ? "Yes" : "No"}</span>
+            <span>Redacted: {selectedFlow.redacted ? "Yes" : "No"}</span>
+            {boundaryOf(selectedFlow.from)?.id !== boundaryOf(selectedFlow.to)?.id && (
+              <span>
+                Crosses: {boundaryOf(selectedFlow.from)?.label ?? "External"} → {boundaryOf(selectedFlow.to)?.label ?? "External"}
+              </span>
+            )}
+          </div>
+          {selectedFlow.risk ? (
+            <div className="cf-tmodel-risk-box">
+              <Badge tone={selectedFlow.risk.level === "high" ? "danger" : "warning"}>{selectedFlow.risk.level} risk</Badge>
+              {selectedFlow.risk.reason && <p>{selectedFlow.risk.reason}</p>}
+              {selectedFlow.risk.fix && <p className="cf-muted">Fix: {selectedFlow.risk.fix}</p>}
+              {onResolve && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setResolvedIds((ids) => [...ids, selectedFlow.id]);
+                    onResolve(selectedFlow.id);
+                  }}
+                >
+                  Mark fixed
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Badge tone="success">Protected</Badge>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. TaintFlow                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface TaintParticipant {
+  id: string;
+  name: string;
+  kind?: "person" | "agent" | "tool" | "source";
+  tainted?: boolean;
+  color?: string;
+}
+
+export interface TaintMessage {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+  kind?: "call" | "return" | "blocked";
+  tainted?: boolean;
+  blocked?: boolean;
+  source?: string;
+  reason?: string;
+  payload?: string;
+}
+
+export interface TaintFlowProps {
+  participants: TaintParticipant[];
+  messages: TaintMessage[];
+  running?: boolean;
+  guard?: string;
+  title?: string;
+  className?: string;
+}
+
+/** Sequence diagram tracking untrusted prompt injection taint propagation until a guardrail blocks it. */
+export function TaintFlow({
+  participants,
+  messages,
+  running = true,
+  guard = "Guardrail",
+  title = "Taint flow",
+  className,
+}: TaintFlowProps) {
+  const titleId = useId();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const participantMap = new Map(participants.map((p) => [p.id, p]));
+  const firstTainted = messages.find((m) => m.tainted);
+  const taintedParticipants = useMemo(() => {
+    const set = new Set<string>(participants.filter((p) => p.tainted).map((p) => p.id));
+    for (const m of messages) {
+      if (m.tainted && !m.blocked) {
+        set.add(m.from);
+        set.add(m.to);
+      }
+    }
+    return set;
+  }, [participants, messages]);
+
+  const selectedMessage = messages.find((m) => m.id === selectedId) ?? null;
+
+  const statusAnnouncement = firstTainted
+    ? `Taint started at ${participantMap.get(firstTainted.from)?.name ?? firstTainted.from}: ${firstTainted.label}`
+    : "No taint detected";
+
+  const closeCard = () => {
+    setSelectedId(null);
+    triggerRef.current?.focus();
+  };
+
+  return (
+    <section
+      className={cx("cf-taint", className)}
+      aria-labelledby={titleId}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && selectedMessage) {
+          e.preventDefault();
+          closeCard();
+        }
+      }}
+    >
+      <header className="cf-taint-head">
+        <h3 id={titleId} className="cf-card-title">{title}</h3>
+        <span className="cf-time" role="status" aria-live="polite">{statusAnnouncement}</span>
+      </header>
+
+      <div className="cf-taint-scroll">
+        <ul className="cf-taint-participants" aria-label="Participants">
+          {participants.map((p) => {
+            const isTainted = taintedParticipants.has(p.id);
+            return (
+              <li
+                key={p.id}
+                className="cf-taint-participant"
+                data-tainted={isTainted || undefined}
+                data-running={running || undefined}
+              >
+                <div className="cf-int-head">
+                  {p.kind === "agent" ? (
+                    <GovPixelMark seed={p.id} color={isTainted ? "var(--cf-danger)" : p.color} active={running} />
+                  ) : (
+                    <span className="cf-dot" data-tone={isTainted ? "danger" : "neutral"} aria-hidden="true" />
+                  )}
+                  <strong>{p.name}</strong>
+                </div>
+                <span className="cf-time">
+                  {p.kind ?? "service"}
+                  {isTainted ? " · Tainted" : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <ol className="cf-taint-messages" aria-label="Messages">
+          {messages.map((m, idx) => {
+            const fromName = participantMap.get(m.from)?.name ?? m.from;
+            const toName = participantMap.get(m.to)?.name ?? m.to;
+            const isBlocked = Boolean(m.blocked || m.kind === "blocked");
+            const isTainted = Boolean(m.tainted);
+            const stateWord = isBlocked ? "Blocked" : isTainted ? "Tainted" : "Clean";
+            const isSelected = selectedId === m.id;
+            return (
+              <li key={m.id} className="cf-taint-row" data-tainted={isTainted || undefined} data-blocked={isBlocked || undefined}>
+                <button
+                  type="button"
+                  className="cf-taint-msg-btn"
+                  aria-expanded={isSelected}
+                  aria-label={`Step ${idx + 1}: ${fromName} to ${toName}, ${m.label}, ${stateWord}`}
+                  onClick={(e) => {
+                    triggerRef.current = e.currentTarget;
+                    setSelectedId(isSelected ? null : m.id);
+                  }}
+                >
+                  <span className="cf-time">#{idx + 1}</span>
+                  <span className="cf-taint-route" dir="ltr">{fromName} → {toName}</span>
+                  <span className="cf-taint-label" data-blocked={isBlocked || undefined}>{m.label}</span>
+                  <span className="cf-int-head">
+                    {isTainted && !isBlocked && <Badge tone="danger" dot>Tainted</Badge>}
+                    {isBlocked && <Badge tone="warning">Blocked · Shield</Badge>}
+                    {!isTainted && !isBlocked && <Badge tone="neutral">Clean</Badge>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {selectedMessage && (
+        <div
+          className="cf-taint-dialog"
+          role="dialog"
+          aria-label={selectedMessage.label}
+        >
+          <header className="cf-card-head">
+            <strong>{selectedMessage.label}</strong>
+            <Button size="sm" variant="ghost" onClick={closeCard} aria-label="Close details">
+              <CloseIcon />
+            </Button>
+          </header>
+          <div className="cf-taint-meta">
+            <Badge tone={selectedMessage.blocked || selectedMessage.kind === "blocked" ? "warning" : selectedMessage.tainted ? "danger" : "success"}>
+              {selectedMessage.blocked || selectedMessage.kind === "blocked" ? "Blocked" : selectedMessage.tainted ? "Tainted" : "Clean"}
+            </Badge>
+            <span dir="ltr">
+              {participantMap.get(selectedMessage.from)?.name ?? selectedMessage.from} → {participantMap.get(selectedMessage.to)?.name ?? selectedMessage.to}
+            </span>
+          </div>
+          {selectedMessage.source && <p className="cf-muted">Origin: {selectedMessage.source}</p>}
+          {(selectedMessage.blocked || selectedMessage.kind === "blocked") && selectedMessage.reason && (
+            <p className="cf-error-text">{guard}: {selectedMessage.reason}</p>
+          )}
+          {selectedMessage.payload && (
+            <pre className="cf-taint-payload">{selectedMessage.payload}</pre>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. SourceMap                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface FieldOrigin {
+  source: string;
+  logo?: ReactNode;
+  call?: string;
+  record?: string;
+}
+
+export interface SourceField {
+  id: string;
+  label: string;
+  type: string;
+  value?: string;
+  quote?: string;
+  from?: FieldOrigin;
+  flag?: { fixed?: string };
+}
+
+export interface SourceDoc {
+  id: string;
+  title: string;
+  text: string;
+  fields: SourceField[];
+  source?: string;
+  meta?: string;
+}
+
+export interface SourceMapProps {
+  docs: SourceDoc[];
+  model?: { id: string; name: string; subtitle?: string };
+  autoPlay?: boolean;
+  selected?: string | null;
+  onSelect?: (field: SourceField, doc: SourceDoc) => void;
+  onFill?: (count: number, doc: SourceDoc) => void;
+  className?: string;
+}
+
+/** Links each extracted typed field back to the exact quoted span in the source document or flags ungrounded fields. */
+export function SourceMap({
+  docs,
+  model = { id: "extractor", name: "Extractor" },
+  autoPlay = true,
+  selected: controlledSelected,
+  onSelect,
+  onFill,
+  className,
+}: SourceMapProps) {
+  const titleId = useId();
+  const [docIdx, setDocIdx] = useState(0);
+  const [playing, setPlaying] = useState(autoPlay);
+  const [filledCount, setFilledCount] = useState<number>(() => (autoPlay ? 0 : docs[0]?.fields.length ?? 0));
+  const [hoveredFieldId, setHoveredFieldId] = useState<string | null>(null);
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
+
+  const safeDocIdx = Math.min(docIdx, Math.max(0, docs.length - 1));
+  const currentDoc = docs[safeDocIdx];
+  const selectedId = controlledSelected !== undefined ? controlledSelected : localSelectedId;
+  const activeFieldId = hoveredFieldId ?? selectedId;
+
+  useEffect(() => {
+    if (!currentDoc) return;
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!playing || reduced) {
+      setFilledCount(currentDoc.fields.length);
+      return;
+    }
+    setFilledCount(0);
+    let step = 0;
+    const timer = window.setInterval(() => {
+      if (hoveredFieldId || selectedId) return;
+      step += 1;
+      if (step <= currentDoc.fields.length) {
+        setFilledCount(step);
+        onFill?.(step, currentDoc);
+      } else if (docs.length > 1) {
+        setDocIdx((i) => (i + 1) % docs.length);
+      }
+    }, 800);
+    return () => window.clearInterval(timer);
+  }, [currentDoc?.id, playing, hoveredFieldId, selectedId, docs.length]);
+
+  const highlightedSpans = useMemo(() => {
+    if (!currentDoc) return [];
+    const text = currentDoc.text;
+    const hits: Array<{ start: number; end: number; field: SourceField; color: string }> = [];
+    currentDoc.fields.slice(0, filledCount).forEach((field, idx) => {
+      if (!field.quote) return;
+      const pos = text.indexOf(field.quote);
+      if (pos >= 0) {
+        hits.push({
+          start: pos,
+          end: pos + field.quote.length,
+          field,
+          color: GOV_FIELD_COLORS[idx % GOV_FIELD_COLORS.length],
+        });
+      }
+    });
+    hits.sort((a, b) => a.start - b.start);
+    const segments: Array<{ text: string; hit?: (typeof hits)[number] }> = [];
+    let cursor = 0;
+    for (const h of hits) {
+      if (h.start < cursor) continue;
+      if (h.start > cursor) segments.push({ text: text.slice(cursor, h.start) });
+      segments.push({ text: text.slice(h.start, h.end), hit: h });
+      cursor = h.end;
+    }
+    if (cursor < text.length) segments.push({ text: text.slice(cursor) });
+    return segments;
+  }, [currentDoc, filledCount]);
+
+  const inInputCount = currentDoc
+    ? currentDoc.fields.filter((f) => Boolean(f.quote && currentDoc.text.includes(f.quote))).length
+    : 0;
+
+  return (
+    <section className={cx("cf-card cf-smap", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <div className="cf-int-head">
+          <GovPixelMark seed={model.id} active={playing && currentDoc ? filledCount < currentDoc.fields.length : false} />
+          <div>
+            <h3 id={titleId} className="cf-card-title">{currentDoc?.title ?? "Source map"}</h3>
+            <span className="cf-muted">
+              {model.name}
+              {model.subtitle ? ` · ${model.subtitle}` : ""}
+              {currentDoc?.source ? ` · ${currentDoc.source}` : ""}
+            </span>
+          </div>
+        </div>
+        <div className="cf-int-head">
+          <Button size="sm" variant="ghost" onClick={() => setPlaying(!playing)}>
+            {playing ? "Pause" : "Play"}
+          </Button>
+          {!playing && docs.length > 1 && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setDocIdx((i) => (i - 1 + docs.length) % docs.length)}>
+                Previous
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setDocIdx((i) => (i + 1) % docs.length)}>
+                Next
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <div className="cf-sr" role="status" aria-live="polite">
+        {currentDoc
+          ? `${currentDoc.title}: ${inInputCount} of ${currentDoc.fields.length} fields found in the input`
+          : "No document"}
+      </div>
+
+      {!currentDoc ? (
+        <EmptyState title="No documents" detail="Provide source documents to map extracted fields." />
+      ) : (
+        <div className="cf-smap-grid">
+          <div className="cf-smap-doc" tabIndex={0} aria-label="Source document text">
+            {currentDoc.meta && <div className="cf-time">{currentDoc.meta}</div>}
+            <p className="cf-smap-text">
+              {highlightedSpans.map((seg, i) =>
+                seg.hit ? (
+                  <mark
+                    key={i}
+                    className="cf-smap-mark"
+                    data-active={activeFieldId === seg.hit.field.id || undefined}
+                    data-dimmed={Boolean(activeFieldId && activeFieldId !== seg.hit.field.id) || undefined}
+                    style={{ "--cf-field-color": seg.hit.color } as CSSProperties}
+                    onMouseEnter={() => setHoveredFieldId(seg.hit!.field.id)}
+                    onMouseLeave={() => setHoveredFieldId(null)}
+                  >
+                    {seg.text}
+                  </mark>
+                ) : (
+                  <span key={i}>{seg.text}</span>
+                ),
+              )}
+            </p>
+          </div>
+
+          <ul className="cf-smap-fields" aria-label="Extracted fields">
+            {currentDoc.fields.map((field, idx) => {
+              const filled = idx < filledCount;
+              const inText = Boolean(field.quote && currentDoc.text.includes(field.quote));
+              const color = GOV_FIELD_COLORS[idx % GOV_FIELD_COLORS.length];
+              const isSelected = selectedId === field.id;
+              const originText = inText
+                ? "from the input"
+                : field.from
+                  ? `looked up in ${field.from.source}`
+                  : "not in input";
+              return (
+                <li key={field.id}>
+                  <button
+                    type="button"
+                    className="cf-smap-field"
+                    data-active={activeFieldId === field.id || undefined}
+                    data-dimmed={Boolean(activeFieldId && activeFieldId !== field.id) || undefined}
+                    data-missing={!inText && !field.from ? "true" : undefined}
+                    style={{ "--cf-field-color": color } as CSSProperties}
+                    aria-pressed={onSelect ? isSelected : undefined}
+                    aria-label={`${field.label}: ${field.value ?? "pending"}, ${originText}`}
+                    onMouseEnter={() => setHoveredFieldId(field.id)}
+                    onMouseLeave={() => setHoveredFieldId(null)}
+                    onFocus={() => setHoveredFieldId(field.id)}
+                    onBlur={() => setHoveredFieldId(null)}
+                    onClick={() => {
+                      setLocalSelectedId(isSelected ? null : field.id);
+                      onSelect?.(field, currentDoc);
+                    }}
+                  >
+                    <div className="cf-int-head">
+                      <span className="cf-smap-swatch" style={{ background: color }} aria-hidden="true" />
+                      <strong>{field.label}</strong>
+                      <span className="cf-smap-type cf-time">{field.type}</span>
+                    </div>
+                    <div className="cf-smap-val">
+                      {!filled ? (
+                        <span className="cf-muted">Reading…</span>
+                      ) : field.flag?.fixed ? (
+                        <>
+                          <del className="cf-muted">{field.value}</del>{" "}
+                          <strong>{field.flag.fixed}</strong>
+                        </>
+                      ) : field.value ? (
+                        <span>{field.value}</span>
+                      ) : (
+                        <span className="cf-muted">—</span>
+                      )}
+                    </div>
+                    <div className="cf-smap-origin">
+                      {inText ? (
+                        <span className="cf-time">In input</span>
+                      ) : field.from ? (
+                        <span className="cf-int-head">
+                          {field.from.logo}
+                          <span className="cf-time">
+                            {field.from.source}
+                            {field.from.call ? ` · ${field.from.call}` : ""}
+                            {field.from.record ? ` (${field.from.record})` : ""}
+                          </span>
+                        </span>
+                      ) : (
+                        <Badge tone="warning">Not in input</Badge>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+

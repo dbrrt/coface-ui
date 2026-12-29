@@ -425,3 +425,110 @@ export function IntegrationSettings({
     </section>
   );
 }
+
+export interface FinderNode {
+  id: string;
+  name: string;
+  kind?: "phase" | "step" | "tool" | "file" | "artifact";
+  status?: "queued" | "running" | "waiting" | "done" | "failed";
+  meta?: string;
+  preview?: ReactNode;
+  children?: FinderNode[];
+}
+
+export interface AgentFinderProps {
+  title?: string;
+  nodes: FinderNode[];
+  selectedPath?: string[];
+  defaultSelectedPath?: string[];
+  onSelectPath?: (path: string[], node: FinderNode) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Column-browser / file-manager view for exploring an agent run's phases, steps, and artifacts. */
+export function AgentFinder({
+  title = "Run explorer", nodes, selectedPath, defaultSelectedPath, onSelectPath, headingLevel = 3, className,
+}: AgentFinderProps) {
+  const initialPath = defaultSelectedPath ?? (nodes[0] ? [nodes[0].id] : []);
+  const [path, setPath] = useControlled(selectedPath, initialPath, (next) => {
+    const last = resolvePath(nodes, next).at(-1);
+    if (last) onSelectPath?.(next, last);
+  });
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+
+  function resolvePath(root: FinderNode[], ids: string[]): FinderNode[] {
+    const out: FinderNode[] = [];
+    let current = root;
+    for (const id of ids) {
+      const hit = current.find((n) => n.id === id);
+      if (!hit) break;
+      out.push(hit);
+      current = hit.children ?? [];
+    }
+    return out;
+  }
+
+  const resolved = resolvePath(nodes, path);
+  const columns: FinderNode[][] = [nodes];
+  for (const item of resolved) {
+    if (item.children && item.children.length > 0) columns.push(item.children);
+  }
+  const activeNode = resolved.at(-1);
+
+  const pick = (colIndex: number, node: FinderNode) => {
+    const prefix = path.slice(0, colIndex);
+    setPath([...prefix, node.id]);
+  };
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <span className="cf-time">{resolved.map((n) => n.name).join(" / ") || "Empty"}</span>
+      </header>
+      <div className="cf-finder-grid" role="group" aria-labelledby={titleId}>
+        {columns.map((items, colIndex) => (
+          <ul key={colIndex} className="cf-finder-col" aria-label={`Level ${colIndex + 1}`}>
+            {items.map((node) => {
+              const selected = path[colIndex] === node.id;
+              return (
+                <li key={node.id}>
+                  <button
+                    type="button"
+                    className="cf-finder-item"
+                    aria-current={selected ? "true" : undefined}
+                    data-selected={selected || undefined}
+                    onClick={() => pick(colIndex, node)}
+                  >
+                    <span className="cf-fold-text">
+                      <span>{node.name}</span>
+                      {node.meta && <span className="cf-muted">{node.meta}</span>}
+                    </span>
+                    {node.children && node.children.length > 0 && <ChevronRightIcon />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+        <div className="cf-finder-preview" role="region" aria-label="Inspector">
+          {activeNode ? (
+            <div className="cf-decision">
+              <div className="cf-change-row">
+                <strong>{activeNode.name}</strong>
+                {activeNode.kind && <Badge tone="neutral">{activeNode.kind}</Badge>}
+                {activeNode.status && <Badge tone={activeNode.status === "done" ? "success" : activeNode.status === "failed" ? "danger" : activeNode.status === "running" ? "accent" : "neutral"}>{activeNode.status}</Badge>}
+              </div>
+              {activeNode.meta && <p className="cf-muted">{activeNode.meta}</p>}
+              {activeNode.preview ?? <p className="cf-muted">Select an artifact or step to inspect its details.</p>}
+            </div>
+          ) : (
+            <p className="cf-muted">Nothing selected.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

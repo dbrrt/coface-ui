@@ -2,7 +2,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { formatDate, monthWeeks, today, type IsoDate } from "../lib/dates.js";
-import type { Tone } from "../lib/run.js";
+import { formatDuration, statusTone, type RunStatus, type Tone } from "../lib/run.js";
 import { niceMax } from "../lib/series.js";
 import { Button } from "./actions.js";
 import { SegmentedControl } from "./navigation.js";
@@ -494,6 +494,97 @@ export function ModelFit({ title = "Local models", availableGb, models, onPull, 
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+export interface PullLayer {
+  id: string;
+  label: string;
+  kind?: "manifest" | "weights" | "tokenizer" | "config";
+  doneBytes: number;
+  totalBytes: number;
+  status?: RunStatus;
+}
+
+export interface ModelPullProps {
+  model: string;
+  tag?: string;
+  status?: "queued" | "pulling" | "paused" | "done" | "failed";
+  layers: PullLayer[];
+  speedBytesPerSec?: number;
+  onPauseToggle?: () => void;
+  onRetry?: () => void;
+  onCancel?: () => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+function formatSize(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
+  if (bytes >= 1e3) return `${Math.round(bytes / 1e3)} KB`;
+  return `${bytes} B`;
+}
+
+/** Layered local-model download progress with speed, ETA, and pause/retry controls. */
+export function ModelPull({
+  model, tag, status = "pulling", layers, speedBytesPerSec, onPauseToggle, onRetry, onCancel, headingLevel = 3, className,
+}: ModelPullProps) {
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const totalBytes = layers.reduce((acc, l) => acc + Math.max(0, l.totalBytes), 0);
+  const doneBytes = layers.reduce((acc, l) => acc + Math.min(Math.max(0, l.doneBytes), Math.max(0, l.totalBytes)), 0);
+  const pct = totalBytes > 0 ? Math.min(100, Math.round((doneBytes / totalBytes) * 100)) : status === "done" ? 100 : 0;
+  const remaining = Math.max(0, totalBytes - doneBytes);
+  const etaMs = speedBytesPerSec && speedBytesPerSec > 0 && remaining > 0 ? (remaining / speedBytesPerSec) * 1000 : undefined;
+  const tone: Tone = status === "done" ? "success" : status === "failed" ? "danger" : status === "paused" ? "warning" : status === "pulling" ? "accent" : "neutral";
+  const statusText = { queued: "Queued", pulling: "Pulling", paused: "Paused", done: "Ready", failed: "Failed" }[status];
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <div className="cf-fold-text">
+          <Heading id={titleId} className="cf-card-title">
+            {model}{tag ? <span className="cf-muted"> :{tag}</span> : null}
+          </Heading>
+          <span className="cf-time">
+            {formatSize(doneBytes)} / {formatSize(totalBytes)} ({pct}%)
+            {speedBytesPerSec && status === "pulling" ? ` · ${formatSize(speedBytesPerSec)}/s` : ""}
+            {etaMs !== undefined && status === "pulling" ? ` · ETA ${formatDuration(etaMs)}` : ""}
+          </span>
+        </div>
+        <span role="status"><Badge tone={tone} dot={status === "pulling" ? "live" : true}>{statusText}</Badge></span>
+      </header>
+      <div className="cf-card-body cf-decision">
+        <div className="cf-bar" role="progressbar" aria-label={`${model} download progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <span style={{ width: `${pct}%`, background: `var(--cf-${tone === "neutral" ? "ink-muted" : tone})` }} />
+        </div>
+        <ul className="cf-layer-list" aria-label="Download layers">
+          {layers.map((layer) => {
+            const lPct = layer.totalBytes > 0 ? Math.min(100, Math.round((layer.doneBytes / layer.totalBytes) * 100)) : 100;
+            const lStatus = layer.status ?? (lPct >= 100 ? "done" : status === "failed" ? "failed" : lPct > 0 ? "running" : "queued");
+            return (
+              <li key={layer.id}>
+                <span className="cf-time">{layer.label}</span>
+                <span className="cf-bar">
+                  <span style={{ width: `${lPct}%`, background: `var(--cf-${statusTone[lStatus] === "neutral" ? "ink-muted" : statusTone[lStatus]})` }} />
+                </span>
+                <span className="cf-time">{lPct}%</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {(onPauseToggle || onRetry || onCancel) && status !== "done" && (
+        <footer className="cf-card-foot">
+          {onPauseToggle && (status === "pulling" || status === "paused") && (
+            <Button size="sm" variant="secondary" onClick={onPauseToggle}>{status === "paused" ? "Resume" : "Pause"}</Button>
+          )}
+          {onRetry && status === "failed" && <Button size="sm" variant="primary" onClick={onRetry}>Retry</Button>}
+          {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>}
+        </footer>
+      )}
     </section>
   );
 }

@@ -180,3 +180,82 @@ export function TaskColumn({
     </section>
   );
 }
+
+export interface AgentIssue {
+  id: string;
+  key?: string;
+  title: string;
+  summary?: string;
+  severity?: "low" | "medium" | "high";
+  status?: RunStatus;
+  agent?: string;
+  unread?: boolean;
+}
+
+export interface AgentIssueStackProps {
+  title?: string;
+  issues: AgentIssue[];
+  layout?: "stack" | "strip";
+  defaultLayout?: "stack" | "strip";
+  onLayoutChange?: (layout: "stack" | "strip") => void;
+  onSelect?: (issue: AgentIssue) => void;
+  onDismiss?: (id: string) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+const severityTone = { low: "neutral", medium: "warning", high: "danger" } as const;
+
+/** Issue cards arranged as a vertical stack or horizontal strip with quick selection and dismiss. */
+export function AgentIssueStack({
+  title = "Issues", issues, layout, defaultLayout = "stack", onLayoutChange, onSelect, onDismiss, headingLevel = 3, className,
+}: AgentIssueStackProps) {
+  const [mode, setMode] = useControlled(layout, defaultLayout, onLayoutChange);
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <div className="cf-fold-text">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          <span className="cf-muted" role="status">{issues.length} {issues.length === 1 ? "issue" : "issues"}</span>
+        </div>
+        <div className="cf-row-actions" role="group" aria-label="Layout">
+          <Button size="sm" variant={mode === "stack" ? "primary" : "ghost"} onClick={() => setMode("stack")}>Stack</Button>
+          <Button size="sm" variant={mode === "strip" ? "primary" : "ghost"} onClick={() => setMode("strip")}>Strip</Button>
+        </div>
+      </header>
+      <div className="cf-card-body">
+        {issues.length === 0 ? <p className="cf-muted">No open issues.</p> : (
+          <ul className={cx("cf-issue-list", mode === "strip" && "cf-issue-strip")} aria-labelledby={titleId}>
+            {issues.map((issue) => (
+              <li key={issue.id} className="cf-run-card cf-issue-card" data-tone={issue.severity ? severityTone[issue.severity] : undefined}>
+                <div className="cf-issue-head">
+                  {issue.key && <span className="cf-time">{issue.key}</span>}
+                  {issue.severity && <Badge tone={severityTone[issue.severity]}>{issue.severity}</Badge>}
+                  {issue.status && <StatusBadge status={issue.status} />}
+                  {issue.unread && <span className="cf-column-unread"><span className="cf-sr-only">Unread</span></span>}
+                </div>
+                <div className="cf-issue-title">
+                  {onSelect ? (
+                    <button type="button" className="cf-inline-link" onClick={() => onSelect(issue)}>{issue.title}</button>
+                  ) : (
+                    <strong>{issue.title}</strong>
+                  )}
+                </div>
+                {issue.summary && <p className="cf-muted">{issue.summary}</p>}
+                {(issue.agent || onDismiss) && (
+                  <div className="cf-issue-foot">
+                    {issue.agent && <span className="cf-muted">{issue.agent}</span>}
+                    {onDismiss && <Button size="sm" variant="ghost" onClick={() => onDismiss(issue.id)}>Dismiss</Button>}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

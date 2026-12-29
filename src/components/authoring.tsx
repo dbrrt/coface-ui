@@ -459,3 +459,81 @@ export function VoiceSession({
     </section>
   );
 }
+
+export interface CursorDocumentLine {
+  id: string;
+  text: string;
+}
+
+export interface AgentCursor {
+  id: string;
+  agent: string;
+  lineId: string;
+  column: number;
+  selectionEnd?: number;
+  status?: "reading" | "editing" | "idle";
+  action?: string;
+}
+
+export interface AgentCursorsProps {
+  title?: string;
+  lines: CursorDocumentLine[];
+  cursors: AgentCursor[];
+  onSelectCursor?: (cursor: AgentCursor) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Collaborative document view showing live agent cursor positions, selections, and actions. */
+export function AgentCursors({
+  title = "Document", lines, cursors, onSelectCursor, headingLevel = 3, className,
+}: AgentCursorsProps) {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <div className="cf-collab-tags" role="group" aria-label="Active agent cursors">
+          {cursors.map((c) => (
+            <Button
+              key={c.id}
+              size="sm"
+              variant={focusedId === c.id ? "primary" : "ghost"}
+              onClick={() => {
+                setFocusedId(focusedId === c.id ? null : c.id);
+                onSelectCursor?.(c);
+              }}
+            >
+              {c.agent}{c.status ? ` · ${c.status}` : ""}
+            </Button>
+          ))}
+        </div>
+      </header>
+      <div className="cf-card-body">
+        <ol className="cf-cursor-doc" aria-labelledby={titleId}>
+          {lines.map((line, index) => {
+            const lineCursors = cursors.filter((c) => c.lineId === line.id);
+            return (
+              <li key={line.id} className="cf-cursor-line" data-highlighted={lineCursors.some((c) => c.id === focusedId) || undefined}>
+                <span className="cf-time cf-cursor-num" aria-hidden="true">{index + 1}</span>
+                <span className="cf-cursor-text">{line.text}</span>
+                {lineCursors.length > 0 && (
+                  <span className="cf-cursor-badges">
+                    {lineCursors.map((c) => (
+                      <Badge key={c.id} tone={c.status === "editing" ? "accent" : "neutral"}>
+                        {c.agent} @ col {c.column}{c.action ? `: ${c.action}` : ""}
+                      </Badge>
+                    ))}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}

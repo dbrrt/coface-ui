@@ -1,12 +1,13 @@
 "use client";
-import { Fragment, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
-import { CheckIcon, CloseIcon } from "../lib/icons.js";
+import { useControlled, useNow } from "../lib/hooks.js";
+import { CheckIcon, ChevronRightIcon, CloseIcon } from "../lib/icons.js";
 import { layoutLanes, type LaneRow } from "../lib/lanes.js";
-import { statusTone, type RunStatus } from "../lib/run.js";
+import { formatDuration, statusLabel, statusTone, type RunStatus } from "../lib/run.js";
 import { Button } from "./actions.js";
 import { StatusBadge, type ApprovalDecision } from "./agents.js";
-import { Avatar, Badge, EmptyState } from "./status.js";
+import { Avatar, Badge, EmptyState, Spinner } from "./status.js";
 
 export interface ActivityEvent {
   id: string;
@@ -171,6 +172,251 @@ export function ActivityLog({
             })}
           </ol>
         </div>
+      )}
+    </section>
+  );
+}
+
+export interface TrailStep {
+  id: string;
+  title: string;
+  detail?: ReactNode;
+  status: RunStatus;
+  startedAt?: number;
+  durationMs?: number;
+  agent?: string;
+  tokens?: number;
+  cost?: string;
+  children?: TrailStep[];
+}
+
+export interface AgentTrailProps {
+  title?: string;
+  steps: TrailStep[];
+  openIds?: string[];
+  defaultOpenIds?: string[];
+  onOpenIdsChange?: (ids: string[]) => void;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+function TrailMarker({ status }: { status: RunStatus }) {
+  if (status === "running") return <Spinner size={12} />;
+  if (status === "done") return <CheckIcon />;
+  if (status === "failed") return <CloseIcon />;
+  return <span className="cf-dot" aria-hidden="true" />;
+}
+
+function TrailNode({
+  step, openSet, onToggle, now,
+}: {
+  step: TrailStep;
+  openSet: Set<string>;
+  onToggle: (id: string) => void;
+  now: number | null;
+}) {
+  const hasChildren = Boolean(step.children && step.children.length > 0);
+  const open = openSet.has(step.id);
+  const panelId = useId();
+  const elapsed = step.durationMs ?? (step.status === "running" && step.startedAt !== undefined && now !== null ? Math.max(0, now - step.startedAt) : undefined);
+
+  return (
+    <li className="cf-trail-item" data-tone={statusTone[step.status]} data-status={step.status}>
+      <div className="cf-trail-row">
+        <span className="cf-trail-node" aria-hidden="true"><TrailMarker status={step.status} /></span>
+        <div className="cf-trail-main">
+          {hasChildren ? (
+            <button
+              type="button"
+              className="cf-trail-toggle"
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              onClick={() => onToggle(step.id)}
+            >
+              <ChevronRightIcon className="cf-disclosure" />
+              <span>{step.title}</span>
+              <span className="cf-sr-only">, {statusLabel[step.status]}</span>
+            </button>
+          ) : (
+            <span className="cf-trail-title">
+              {step.title}
+              <span className="cf-sr-only">, {statusLabel[step.status]}</span>
+            </span>
+          )}
+          {step.detail && <div className="cf-muted">{step.detail}</div>}
+        </div>
+        <span className="cf-trail-meta">
+          {step.agent && <Badge tone="neutral">{step.agent}</Badge>}
+          {step.tokens !== undefined && <span className="cf-time">{step.tokens.toLocaleString()} tok</span>}
+          {step.cost && <span className="cf-time">{step.cost}</span>}
+          {elapsed !== undefined && <span className="cf-time">{formatDuration(step.status === "running" ? Math.floor(elapsed / 1000) * 1000 : elapsed)}</span>}
+        </span>
+      </div>
+      {hasChildren && open && (
+        <ol id={panelId} className="cf-trail-sub">
+          {step.children!.map((child) => (
+            <TrailNode key={child.id} step={child} openSet={openSet} onToggle={onToggle} now={now} />
+          ))}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+/** Vertical steps with nested live sub-agent work, elapsed durations, and collapsible branches. */
+export function AgentTrail({
+  title = "Run trail", steps, openIds, defaultOpenIds = [], onOpenIdsChange, headingLevel = 3, className,
+}: AgentTrailProps) {
+  const [openList, setOpenList] = useControlled(openIds, defaultOpenIds, onOpenIdsChange);
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const hasLive = (items: TrailStep[]): boolean => items.some((s) => (s.status === "running" && s.startedAt !== undefined) || (s.children ? hasLive(s.children) : false));
+  const now = useNow(hasLive(steps));
+  const openSet = useMemo(() => new Set(openList), [openList]);
+  const toggle = (id: string) => {
+    const next = new Set(openSet);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setOpenList([...next]);
+  };
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <span className="cf-muted" role="status">{steps.filter((s) => s.status === "done").length} of {steps.length} done</span>
+      </header>
+      <div className="cf-card-body">
+        {steps.length === 0 ? <EmptyState title="No steps recorded" /> : (
+          <ol className="cf-trail-list" aria-labelledby={titleId}>
+            {steps.map((step) => (
+              <TrailNode key={step.id} step={step} openSet={openSet} onToggle={toggle} now={now} />
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export interface StreamParticipant {
+  id: string;
+  name: string;
+  kind: "agent" | "person";
+  role?: string;
+  active?: boolean;
+}
+
+export interface StreamMessage {
+  id: string;
+  fromId: string;
+  toId?: string;
+  text: string;
+  at?: number;
+  kind?: "message" | "handoff" | "decision";
+  tags?: string[];
+}
+
+export interface CollaborationStreamProps {
+  title?: string;
+  participants: StreamParticipant[];
+  messages: StreamMessage[];
+  onSend?: (text: string, toId?: string) => void;
+  formatTime?: (at: number) => string;
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+/** Multi-party stream of messages and handoffs between agents and people. */
+export function CollaborationStream({
+  title = "Collaboration", participants, messages, onSend, formatTime = clock, headingLevel = 3, className,
+}: CollaborationStreamProps) {
+  const [filterId, setFilterId] = useState<string>("all");
+  const [draft, setDraft] = useState("");
+  const [targetId, setTargetId] = useState<string>("");
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const byId = useMemo(() => new Map(participants.map((p) => [p.id, p])), [participants]);
+  const visible = filterId === "all" ? messages : messages.filter((m) => m.fromId === filterId || m.toId === filterId);
+
+  const submit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed || !onSend) return;
+    onSend(trimmed, targetId || undefined);
+    setDraft("");
+  };
+
+  return (
+    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <div className="cf-collab-filters" role="group" aria-label="Filter by participant">
+          <Button size="sm" variant={filterId === "all" ? "primary" : "ghost"} onClick={() => setFilterId("all")}>All</Button>
+          {participants.map((p) => (
+            <Button key={p.id} size="sm" variant={filterId === p.id ? "primary" : "ghost"} onClick={() => setFilterId(p.id)}>
+              {p.name}
+            </Button>
+          ))}
+        </div>
+      </header>
+      <div className="cf-card-body cf-decision">
+        {visible.length === 0 ? <EmptyState title="No messages yet" /> : (
+          <ol className="cf-collab-list" aria-labelledby={titleId}>
+            {visible.map((m) => {
+              const from = byId.get(m.fromId);
+              const to = m.toId ? byId.get(m.toId) : undefined;
+              return (
+                <li key={m.id} className="cf-collab-msg" data-kind={m.kind ?? "message"}>
+                  <Avatar name={from?.name ?? m.fromId} kind={from?.kind ?? "agent"} size={24} decorative />
+                  <div className="cf-fold-text">
+                    <div className="cf-collab-meta">
+                      <strong>{from?.name ?? m.fromId}</strong>
+                      {from?.role && <span className="cf-muted">({from.role})</span>}
+                      {to && <span className="cf-muted">to {to.name}</span>}
+                      {m.kind && m.kind !== "message" && <Badge tone={m.kind === "decision" ? "success" : "accent"}>{m.kind}</Badge>}
+                      {m.at !== undefined && (
+                        <time className="cf-time" dateTime={new Date(m.at).toISOString()} suppressHydrationWarning>{formatTime(m.at)}</time>
+                      )}
+                    </div>
+                    <p className="cf-collab-text">{m.text}</p>
+                    {m.tags && m.tags.length > 0 && (
+                      <div className="cf-collab-tags">
+                        {m.tags.map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+      {onSend && (
+        <form
+          className="cf-card-foot cf-collab-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <select
+            aria-label="Recipient"
+            className="cf-select cf-collab-to"
+            value={targetId}
+            onChange={(e) => setTargetId(e.target.value)}
+          >
+            <option value="">Everyone</option>
+            {participants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <input
+            aria-label="Message"
+            className="cf-input cf-collab-input"
+            placeholder="Write a message or mention…"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <Button size="sm" variant="primary" type="submit" disabled={!draft.trim()}>Send</Button>
+        </form>
       )}
     </section>
   );
