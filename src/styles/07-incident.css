@@ -1,0 +1,46 @@
+.cf-incident-heading { margin: 0; font: inherit; letter-spacing: 0; }
+.cf-incident-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--cf-radius);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 160ms;
+}
+.cf-incident-row:hover { background: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.03)); }
+.cf-incident-title { display: grid; flex: 1; min-width: 0; }
+.cf-incident-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-incident-title > :first-child { font-weight: 500; }
+.cf-incident-elapsed { font-variant-numeric: tabular-nums; }
+.cf-incident-spark { flex: none; width: 72px; height: 24px; }
+
+.cf-incident svg { overflow: visible; }
+.cf-incident :is(.cf-incident-spark, .cf-incident-plot) > svg { display: block; width: 100%; height: 100%; }
+.cf-incident-line { fill: none; stroke: var(--cf-tone); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cf-incident-area { fill: color-mix(in srgb, var(--cf-tone) 9%, transparent); }
+.cf-incident-baseline { fill: none; stroke: var(--cf-line-strong); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
+.cf-incident-panel { display: grid; gap: 14px; padding: 2px 14px 14px; animation: cf-appear 240ms; }
+.cf-incident-reading { display: flex; align-items: baseline; gap: 6px; margin: 0 0 26px; font-variant-numeric: tabular-nums; }
+.cf-incident-reading strong { font-size: 1.25rem; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+.cf-incident-usual { margin-left: auto; }
+.cf-incident-plot { position: relative; height: 112px; border-bottom: 1px solid var(--cf-line); touch-action: pan-y; }
+.cf-incident-plot > span { position: absolute; pointer-events: none; }
+.cf-incident-span { top: 0; bottom: 0; background: color-mix(in srgb, var(--cf-tone) 5%, transparent); }
+.cf-incident-mark, .cf-incident-cursor { top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--cf-line-strong); }
+.cf-incident-mark > span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); }
+.cf-incident-mark > span, .cf-incident-number {
+  display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--cf-ink-muted);
+  color: var(--cf-surface); font-size: 0.625rem; font-weight: 600; line-height: 1;
+}
+:is(.cf-incident-mark[data-kind="fix"] > span, .cf-incident-number[data-kind="fix"]) { background: var(--cf-success); }
+.cf-incident-point { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--cf-tone); box-shadow: 0 0 0 2px var(--cf-surface); }
+.cf-incident-point[data-live]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0.5; animation: cf-ring 1.8s var(--cf-ease) infinite; }
+
+.cf-incident-markers, .cf-incident-failures { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cf-incident-markers li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.cf-incident-cause { display: grid; padding: 10px 12px; border-radius: calc(var(--cf-radius) - 2px); background: light-dark(#fafafa, #212123); box-shadow: inset 0 0 0 0.5px var(--cf-line-hover); }
+.cf-incident-cause strong { font-weight: 500; }
+.cf-incident-failures { gap: 0; margin-top: 4px; }
+.cf-incident-failures li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 7px 0; border-top: 0.5px solid var(--cf-line-hover); overflow-wrap: anywhere; }
+.cf-incident-failures a { color: inherit; text-decoration: underline; text-decoration-color: var(--cf-line-strong); text-underline-offset: 3px; }
+.cf-incident-error, .cf-incident-alert { color: var(--cf-danger); font-size: var(--cf-text-sm); }
+.cf-incident-alert { margin: 0; }
+.cf-incident-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (max-width: 380px) { .cf-incident-spark { width: 40px; } }

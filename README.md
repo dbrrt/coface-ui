@@ -62,7 +62,8 @@ Popups render at the end of `<body>`, so set these on `<html>` if they should ap
 | Navigation | Breadcrumb, Pagination, SegmentedControl |
 | Surfaces | Card, Separator, ScrollArea |
 | Status | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, EmptyState |
-| Agents | StatusBadge, ToolCallCard, ApprovalCard, AgentPlan |
+| Agents | StatusBadge, ToolCallCard, ApprovalCard, AgentPlan, ActivityLog, IncidentCard, AgentMonitor, AgentLanes, ChangeLedger, WorkQueue, TaskCard, TaskColumn, SteeringInput, AwayRecap, SequenceDiagram, AgentInbox, AgentFindings, AgentGroup, HandoffTrail, AgentHealth |
+| Effects | ContentSwap, GradientBackdrop, GradientText |
 
 The [analysis](docs/analysis/README.md) lists what is planned next.
 

@@ -1,0 +1,30 @@
+.cf-log-viewport { overflow-y: auto; overscroll-behavior: contain; border-radius: 0 0 var(--cf-radius) var(--cf-radius); }
+.cf-log-viewport:focus-visible { outline-offset: -2px; }
+.cf-log-events { margin: 0; padding: 0 var(--cf-pad) 10px calc(var(--cf-pad) - 4px); list-style: none; }
+.cf-log-section, .cf-log-event { position: relative; padding-left: calc(var(--cf-log-rail) + 8px); }
+.cf-log-section :is(h3, h4, h5) { margin: 0; padding: 12px 0 4px; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.cf-log-section:first-child :is(h3, h4, h5) { padding-top: 0; }
+.cf-log-event { display: flex; align-items: flex-start; gap: 2px 12px; min-height: 36px; padding-top: 8px; padding-bottom: 8px; border-radius: var(--cf-radius-sm); }
+
+/* Every dot sits at the same height in its row, so the rail needs no measuring. */
+.cf-log-rail { position: absolute; top: 0; bottom: 0; left: 0; pointer-events: none; }
+.cf-log-line { position: absolute; width: 1px; margin-left: -0.5px; background: var(--cf-line-hover); }
+.cf-log-rail svg { position: absolute; top: 0; left: 0; overflow: visible; stroke: var(--cf-line-hover); }
+.cf-log-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--cf-tone); box-shadow: 0 0 0 3px var(--cf-surface); }
+[data-status="running"] > .cf-log-rail .cf-log-dot { animation: cf-pulse 1.8s ease-in-out infinite; }
+
+.cf-log-body { flex: 1; min-width: 0; }
+.cf-log-text { margin: 0; color: var(--cf-ink-muted); overflow-wrap: anywhere; }
+.cf-log-text strong { color: var(--cf-ink); font-weight: 500; }
+.cf-log-text .cf-avatar { margin-right: 2px; vertical-align: -4px; }
+.cf-log-target { padding: 1px 5px; border-radius: 5px; background: var(--cf-subtle); box-shadow: inset 0 0 0 0.5px var(--cf-line); color: var(--cf-ink); font-size: var(--cf-text-sm); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+a.cf-log-target { text-decoration: underline; text-decoration-color: var(--cf-line-strong); text-underline-offset: 3px; }
+a.cf-log-target:hover { text-decoration-color: currentColor; }
+.cf-log-detail { margin-top: 6px; padding: 8px 10px; border-radius: calc(var(--cf-radius) - 2px); background: light-dark(#fafafa, #212123); box-shadow: inset 0 0 0 0.5px var(--cf-line-hover); overflow-wrap: anywhere; }
+.cf-log-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cf-log-meta { display: flex; flex: none; align-items: center; gap: 8px; min-height: 20px; }
+@media (max-width: 520px) {
+  .cf-log-event { flex-direction: column; }
+  .cf-log-body { flex: none; width: 100%; }
+  .cf-log-meta:empty { display: none; }
+}

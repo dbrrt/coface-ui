@@ -1,0 +1,32 @@
+.cf-swap { position: relative; }
+.cf-swap:has(> .cf-swap-out) { overflow: clip; overflow-clip-margin: 8px; }
+.cf-swap-out { position: absolute; top: 0; right: 0; left: 0; pointer-events: none; animation: cf-swap-out var(--cf-swap-time) var(--cf-ease) forwards; }
+.cf-swap-in { animation: cf-swap-in var(--cf-swap-time) var(--cf-ease); }
+@keyframes cf-swap-out { to { opacity: 0; filter: blur(6px); } }
+@keyframes cf-swap-in { from { opacity: 0; filter: blur(6px); } }
+
+[data-palette="ember"] { --cf-glow-1: light-dark(#ffb070, #b4501c); --cf-glow-2: light-dark(#ff8c84, #97303f); --cf-glow-3: light-dark(#ffd98f, #7d5a14); }
+[data-palette="violet"] { --cf-glow-1: light-dark(#b9a6ff, #5a3fc0); --cf-glow-2: light-dark(#f3a8dc, #8c2f77); --cf-glow-3: light-dark(#9cc4ff, #28559c); }
+[data-palette="tide"] { --cf-glow-1: light-dark(#8fdcd6, #14716c); --cf-glow-2: light-dark(#93c5ff, #205a9e); --cf-glow-3: light-dark(#bdeec0, #2b6b3c); }
+
+.cf-glow { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--cf-radius); background: var(--cf-surface); color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
+.cf-glow-layers { position: absolute; z-index: -1; inset: 0; filter: blur(48px); }
+.cf-glow-layers span { position: absolute; width: 75%; height: 90%; border-radius: 50%; opacity: 0.8; animation: cf-drift var(--cf-glow-time) ease-in-out infinite; }
+.cf-glow-layers span:nth-child(1) { top: 20%; left: -10%; background: var(--cf-glow-1); }
+.cf-glow-layers span:nth-child(2) { top: 35%; right: -12%; background: var(--cf-glow-2); animation-delay: calc(var(--cf-glow-time) / -3); }
+.cf-glow-layers span:nth-child(3) { top: 55%; left: 22%; background: var(--cf-glow-3); animation-delay: calc(var(--cf-glow-time) / -1.5); }
+.cf-glow[data-shape="floor"] .cf-glow-layers span { top: auto; bottom: -55%; }
+.cf-glow[data-shape="floor"] .cf-glow-layers span:nth-child(3) { bottom: -70%; }
+:is(.cf-glow[data-still] .cf-glow-layers span, .cf-glow-text[data-still]) { animation: none; }
+@keyframes cf-drift { 33% { transform: translate(9%, -10%) scale(1.12); } 66% { transform: translate(-7%, 6%) scale(0.92); } }
+
+/* Text needs more contrast than a backdrop, so each colour is pulled towards the ink. */
+.cf-glow-text {
+  --cf-glow-ink-1: color-mix(in oklch, var(--cf-glow-1), light-dark(#3a0d5c, #fff) 55%);
+  --cf-glow-ink-2: color-mix(in oklch, var(--cf-glow-2), light-dark(#3a0d5c, #fff) 55%);
+  --cf-glow-ink-3: color-mix(in oklch, var(--cf-glow-3), light-dark(#3a0d5c, #fff) 55%);
+  background: linear-gradient(90deg, var(--cf-glow-ink-1), var(--cf-glow-ink-2), var(--cf-glow-ink-3), var(--cf-glow-ink-1)) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: cf-flow var(--cf-glow-time) linear infinite;
+}
+@keyframes cf-flow { to { background-position: -300% 0; } }
+@media (forced-colors: active) { .cf-glow-text { background: none; color: CanvasText; } .cf-glow-layers { display: none; } }
