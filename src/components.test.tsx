@@ -25,6 +25,9 @@ describe("every story", () => {
   it.each(stories)("%s renders on the server and has no axe violations", async (_, Story) => {
     expect(renderToString(<Story />)).not.toBe("");
     const { container } = render(<Story />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     // Contrast needs real layout and landmarks depend on the host page.
     const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
     expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
@@ -72,7 +75,7 @@ describe("controls", () => {
   it("picks a select option from the keyboard", async () => {
     const onChange = vi.fn();
     render(<Select label="Team" onChange={onChange} options={[{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }]} />);
-    screen.getByRole("combobox", { name: "Team" }).focus();
+    act(() => screen.getByRole("combobox", { name: "Team" }).focus());
     await userEvent.keyboard("{ArrowDown}");
     await screen.findByRole("option", { name: "Beta" });
     await userEvent.keyboard("{ArrowDown}{Enter}");
