@@ -5,11 +5,12 @@ import { useState, type ComponentType } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ActivityLog, AgentFindings, AgentGroup, AgentHealth, AgentInbox, AgentLanes, AgentMonitor, AgentPlan, AlertDialog, ApprovalCard, Avatar, AwayRecap, Button, ChangeLedger, Checkbox, ContentSwap, Dialog, DropdownMenu, formatDuration, HandoffTrail, IncidentCard, Pagination,
+  ActivityLog, AgentFindings, AgentGroup, AgentHealth, AgentInbox, AgentLanes, AgentMonitor, AgentNetwork, AgentPlan, AgentTree, AlertDialog, ApprovalCard, Avatar, AwayRecap, Button, ChangeLedger, Checkbox, ContentSwap, Dialog, DropdownMenu, formatDuration, HandoffTrail, IncidentCard, Pagination, RunHistory,
   SegmentedControl, Select, SequenceDiagram, SteeringInput, Switch, TaskCard, TaskColumn, TextArea, TextField, ToolCallCard, WorkQueue, type ActivityEvent, type PlanStep,
 } from "./index.js";
 import { pageWindow } from "./components/navigation.js";
 import { mergeSlots, successRate } from "./lib/health.js";
+import { ancestry, layoutHistory } from "./lib/history.js";
 import { layoutLanes } from "./lib/lanes.js";
 import { packRows, planUndo, queueDepth } from "./lib/operations.js";
 import { thin } from "./lib/series.js";
@@ -473,5 +474,59 @@ describe("teams", () => {
     expect(screen.getByRole("img", { name: "All agents: 2 of 8 runs failed" })).toBeInTheDocument();
     await userEvent.click(head);
     expect(screen.getByRole("list", { name: "Problems of Mail" })).toHaveTextContent("Timed out (2 of 4)");
+  });
+});
+
+describe("structure", () => {
+  it("gives forks their own lane, joins them and reuses free lanes", () => {
+    const nodes = [
+      { id: "a" }, { id: "b", parents: ["a"] }, { id: "c", parents: ["a"] }, { id: "d", parents: ["b", "c"] },
+      { id: "e", parents: ["d"] }, { id: "f", parents: ["d"] }, { id: "g", parents: ["gone"] },
+    ];
+    const { lanes, count, segments } = layoutHistory(nodes);
+    expect(lanes).toEqual([0, 0, 1, 0, 0, 1, 0]);
+    expect(count).toBe(2);
+    expect(segments[1]).toContainEqual({ from: 1, to: 1, part: "full", parent: 0, child: 2 });
+    expect(segments[3]).toContainEqual({ from: 1, to: 0, part: "top", parent: 2, child: 3 });
+    expect([...ancestry(nodes, "d")].sort()).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("goes back to a checkpoint and marks the attempt it left", async () => {
+    const onRewind = vi.fn().mockRejectedValueOnce(new Error("no"));
+    const checkpoints = [{ id: "a", title: "Start" }, { id: "b", title: "First try", parents: ["a"] }, { id: "c", title: "Second try", parents: ["a"] }];
+    render(<RunHistory checkpoints={checkpoints} currentId="c" onRewind={onRewind} />);
+    const [start, first, second] = screen.getAllByRole("listitem");
+    expect(first).toHaveTextContent("Earlier attempt");
+    expect(start).not.toHaveTextContent("Earlier attempt");
+    expect(second).toHaveAttribute("aria-current", "step");
+    expect(within(second!).queryByRole("button")).toBeNull();
+    await userEvent.click(within(first!).getByRole("button", { name: "Go back" }));
+    expect(onRewind).toHaveBeenCalledExactlyOnceWith(checkpoints[1]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("did not work");
+  });
+
+  it("folds a branch and still shows who waits in it", async () => {
+    render(<AgentTree agents={[{ id: "a", name: "Ana", kind: "person" }, { id: "b", name: "Bot", parentId: "a" }, { id: "c", name: "Sub", parentId: "b", status: "waiting" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Agents under Ana" }));
+    expect(screen.queryByText("Sub")).toBeNull();
+    expect(screen.getByRole("listitem")).toHaveTextContent("2 below1 waiting");
+    await userEvent.click(screen.getByRole("button", { name: "Agents under Ana" }));
+    expect(screen.getByText("Sub")).toBeInTheDocument();
+  });
+
+  it("lists the links of the selected node", async () => {
+    render(
+      <AgentNetwork
+        columns={[{ id: "1", label: "Agents", nodes: [{ id: "a", name: "Bot" }, { id: "b", name: "Other" }] }, { id: "2", label: "Tools", nodes: [{ id: "t", name: "Mail" }] }]}
+        links={[{ from: "a", to: "t", calls: 3, failed: 1 }, { from: "b", to: "t" }, { from: "a", to: "gone" }]}
+      />,
+    );
+    const bot = screen.getByRole("button", { name: "Bot" });
+    await userEvent.click(bot);
+    const items = within(screen.getByRole("list", { name: "Links of Bot" })).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("3 calls, 1 failed");
+    await userEvent.click(bot);
+    expect(screen.queryByRole("list", { name: "Links of Bot" })).toBeNull();
   });
 });
