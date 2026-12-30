@@ -61,9 +61,11 @@ function useRolling(targets: Map<string, number>): Map<string, number> {
       put(targets);
       return;
     }
-    const start = performance.now();
+    // Timed from the first frame: performance.now() can run on another clock than the frames, as in jsdom.
+    let start: number | undefined;
     let frame = requestAnimationFrame(function tick(now) {
-      const t = Math.max(0, (now - start) / DURATION);
+      start ??= now;
+      const t = (now - start) / DURATION;
       if (t >= 1) {
         put(targets);
         return;
