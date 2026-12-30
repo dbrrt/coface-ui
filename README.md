@@ -52,6 +52,8 @@ Override any variable from [`01-tokens.css`](src/styles/01-tokens.css), globally
 
 Popups render at the end of `<body>`, so set these on `<html>` if they should apply there too.
 
+[Design and motion](docs/design-and-motion.md) covers the tokens, motion patterns and reduced motion.
+
 ## Components
 
 | Group | Components |
