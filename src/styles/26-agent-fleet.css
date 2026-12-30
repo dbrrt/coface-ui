@@ -1,0 +1,520 @@
+/* Agent Fleet — Side-by-side main agents expanding into a sub-agent tree with step windows & resolutions */
+
+.cf-fleet {
+  container-type: inline-size;
+  container-name: cf-fleet;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cf-fleet-header {
+  position: relative;
+  z-index: 4;
+  gap: 10px;
+}
+
+.cf-fleet-totals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-fleet-total-cost {
+  font-weight: 600;
+  color: var(--cf-ink);
+}
+
+@keyframes cf-fleet-shimmer {
+  0% {
+    background-position: 160% 0;
+  }
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+.cf-fleet-cost-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--cf-ink-muted) 0%,
+    var(--cf-ink) 48%,
+    var(--cf-ink-muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cf-fleet-shimmer 2.2s linear infinite;
+}
+
+/* Stage & Connectors */
+.cf-fleet-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: var(--cf-pad);
+  background: var(--cf-canvas);
+  border-radius: 0 0 var(--cf-radius) var(--cf-radius);
+}
+
+.cf-fleet-stage[data-narrow] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cf-fleet-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cf-fleet-connector {
+  fill: none;
+  stroke: var(--cf-fleet-color, var(--cf-line-strong));
+  stroke-width: 1.5;
+  stroke-opacity: 0.45;
+  stroke-linecap: round;
+  transition: stroke-opacity var(--cf-speed) var(--cf-ease);
+}
+
+.cf-fleet-connector[data-muted] {
+  stroke: var(--cf-line-strong);
+  stroke-opacity: 0.25;
+  stroke-dasharray: 3.5 3.5;
+}
+
+/* Left Column: Main Agents */
+.cf-fleet-main-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cf-fleet-main-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-fleet-main-card,
+.cf-fleet-sub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed) var(--cf-ease),
+    opacity var(--cf-speed) var(--cf-ease),
+    transform var(--cf-speed) var(--cf-ease),
+    background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-fleet-main-card:hover,
+.cf-fleet-sub-card:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+
+.cf-fleet-main-card[data-open] {
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--cf-fleet-color, var(--cf-accent)) 65%, transparent),
+    var(--cf-shadow-hover);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--cf-fleet-color, var(--cf-accent)) 6%, var(--cf-surface)),
+    var(--cf-surface) 45%
+  );
+}
+
+.cf-fleet-main-card[data-faded] {
+  opacity: 0.72;
+}
+
+.cf-fleet-main-card[data-faded]:hover,
+.cf-fleet-main-card[data-faded]:focus-visible {
+  opacity: 1;
+}
+
+/* Right Column: Sub-agent Tree */
+.cf-fleet-tree-col {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.cf-fleet-inline-tree {
+  padding-inline-start: 14px;
+  border-inline-start: 1.5px solid var(--cf-line-hover);
+}
+
+.cf-fleet-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-fleet-empty-tree {
+  padding: 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+}
+
+.cf-fleet-sub-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-fleet-sub-children {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@keyframes cf-fleet-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-fleet-sub-slot {
+  position: relative;
+  min-width: 0;
+}
+
+.cf-fleet-sub-card {
+  width: calc(100% - var(--cf-fleet-indent, 0px));
+  margin-inline-start: var(--cf-fleet-indent, 0px);
+  animation: cf-fleet-card-rise 180ms var(--cf-ease) both;
+  animation-delay: calc(var(--cf-fleet-order, 0) * 32ms);
+}
+
+.cf-fleet-sub-card[data-muted] {
+  opacity: 0.68;
+}
+
+.cf-fleet-sub-card[tabindex="-1"] {
+  cursor: default;
+}
+
+/* 3-Line Card Internals */
+.cf-fleet-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-fleet-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.cf-fleet-ring svg {
+  transform: rotate(-90deg);
+}
+
+.cf-fleet-ring-track {
+  fill: none;
+  stroke: var(--cf-line-hover);
+  stroke-width: 2;
+}
+
+.cf-fleet-ring-arc {
+  fill: none;
+  stroke: var(--cf-fleet-color, var(--cf-accent));
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 260ms var(--cf-ease);
+}
+
+.cf-fleet-ring[data-status="waiting"] .cf-fleet-ring-arc {
+  stroke: var(--cf-warning);
+}
+
+.cf-fleet-ring[data-status="failed"] .cf-fleet-ring-arc {
+  stroke: var(--cf-danger);
+}
+
+.cf-fleet-ring-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cf-success) 16%, transparent);
+  color: var(--cf-success);
+  font-size: 11px;
+  animation: cf-pop 180ms var(--cf-ease);
+}
+
+.cf-fleet-mark,
+.cf-fleet-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--cf-fleet-color, var(--cf-accent)) 13%, transparent);
+  color: var(--cf-fleet-color, var(--cf-accent));
+}
+
+.cf-fleet-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--cf-text);
+}
+
+.cf-fleet-status-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cf-fleet-status-tag[data-status="running"] {
+  background: color-mix(in oklab, var(--cf-accent) 13%, transparent);
+  color: var(--cf-accent);
+}
+
+.cf-fleet-status-tag[data-status="waiting"] {
+  background: color-mix(in oklab, var(--cf-warning) 15%, transparent);
+  color: var(--cf-warning);
+}
+
+.cf-fleet-status-tag[data-status="done"] {
+  background: color-mix(in oklab, var(--cf-success) 14%, transparent);
+  color: var(--cf-success);
+}
+
+.cf-fleet-status-tag[data-status="failed"] {
+  background: color-mix(in oklab, var(--cf-danger) 14%, transparent);
+  color: var(--cf-danger);
+}
+
+.cf-fleet-task-line {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  line-height: 1.35;
+}
+
+.cf-fleet-stats-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cf-fleet-stats-left,
+.cf-fleet-stats-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cf-fleet-chip,
+.cf-fleet-tool {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-family: var(--cf-font-mono);
+  white-space: nowrap;
+}
+
+.cf-fleet-shortcut-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--cf-warning) 16%, transparent);
+  color: var(--cf-warning);
+}
+
+.cf-fleet-shortcut-pill[data-status="failed"] {
+  background: color-mix(in oklab, var(--cf-danger) 16%, transparent);
+  color: var(--cf-danger);
+}
+
+/* Sub-agent Task & Resolution Dialog */
+.cf-fleet-window {
+  position: relative;
+  z-index: 6;
+  margin-top: 6px;
+  margin-inline-start: var(--cf-fleet-indent, 0px);
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow-popup);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: cf-fleet-card-rise 150ms var(--cf-ease);
+}
+
+.cf-fleet-window-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-fleet-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cf-control-sm);
+  height: var(--cf-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink-muted);
+  cursor: pointer;
+}
+
+.cf-fleet-close-btn:hover {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-fleet-callout {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: color-mix(in oklab, var(--cf-tone, var(--cf-warning)) 12%, transparent);
+  color: var(--cf-ink);
+  font-size: var(--cf-text-sm);
+  line-height: 1.45;
+}
+
+.cf-fleet-resolve-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-fleet-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cf-fleet-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-fleet-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--cf-line-strong);
+}
+
+.cf-fleet-step-dot[data-status="done"] {
+  background: var(--cf-success);
+}
+
+.cf-fleet-step-dot[data-status="running"] {
+  background: var(--cf-accent);
+  animation: cf-pulse 1.3s ease-in-out infinite;
+}
+
+.cf-fleet-step-dot[data-status="failed"] {
+  background: var(--cf-danger);
+}
+
+.cf-fleet-step-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container cf-fleet (max-width: 679px) {
+  .cf-fleet-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .cf-fleet-svg,
+  .cf-fleet-tree-col {
+    display: none;
+  }
+}

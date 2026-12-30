@@ -1,0 +1,781 @@
+/* Agent Router — Request-to-agent dispatch map with confidence bar, pulse light, queues & rerouting */
+
+.cf-router {
+  container-type: inline-size;
+  container-name: cf-router;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cf-router-header {
+  position: relative;
+  z-index: 4;
+  gap: 10px;
+}
+
+.cf-router-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-router-clear-filter {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+  font: 500 var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+}
+
+.cf-router-clear-filter:hover {
+  background: color-mix(in oklab, var(--cf-ink) 10%, transparent);
+}
+
+/* Stage & Connectors */
+.cf-router-stage {
+  position: relative;
+  padding: var(--cf-pad);
+  background: var(--cf-canvas);
+  border-radius: 0 0 var(--cf-radius) var(--cf-radius);
+}
+
+.cf-router-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cf-router-connector {
+  fill: none;
+  stroke: var(--cf-router-color, var(--cf-line-strong));
+  stroke-width: 1.4;
+  stroke-opacity: 0.36;
+  stroke-linecap: round;
+  transition: stroke-opacity var(--cf-speed) var(--cf-ease);
+}
+
+.cf-router-connector[data-dashed] {
+  stroke-dasharray: 3.5 3.5;
+}
+
+.cf-router-connector[data-dimmed] {
+  stroke-opacity: 0.14;
+}
+
+@keyframes cf-router-pulse-run {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -24;
+    opacity: 0;
+  }
+}
+
+.cf-router-pulse {
+  fill: none;
+  stroke: var(--cf-router-color, var(--cf-accent));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 20 110;
+  animation: cf-router-pulse-run 1.75s var(--cf-ease) infinite;
+}
+
+/* Columns Layout (Left-to-Right) */
+.cf-router-columns {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(210px, 1.15fr) minmax(200px, 0.95fr) minmax(200px, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.cf-router-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.cf-router-more-btn {
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font: 500 var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+}
+
+.cf-router-more-btn:hover {
+  color: var(--cf-ink);
+  background: color-mix(in oklab, var(--cf-ink) 9%, transparent);
+}
+
+/* Lanes Layout (Top Request -> Middle Router -> Bottom Agents + Queues) */
+.cf-router-lanes {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.cf-router-top-lane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-router-top-lane .cf-router-req-card {
+  width: min(100%, 360px);
+}
+
+.cf-router-incoming-idle {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+}
+
+.cf-router-middle-lane {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cf-router-middle-center {
+  width: min(100%, 320px);
+}
+
+.cf-router-human-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 190px;
+  max-width: 260px;
+}
+
+.cf-router-human-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-router-human-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: box-shadow var(--cf-speed), opacity var(--cf-speed), background var(--cf-speed);
+}
+
+.cf-router-human-pill[data-lit] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, #d97706 14%, var(--cf-surface)),
+    var(--cf-surface) 70%
+  );
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, #d97706 60%, transparent),
+    var(--cf-shadow-hover);
+}
+
+.cf-router-human-pill[data-selected] {
+  box-shadow: 0 0 0 1.5px #d97706, var(--cf-shadow-hover);
+}
+
+.cf-router-human-pill[data-dimmed] {
+  opacity: 0.42;
+}
+
+.cf-router-human-tag-text {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, #d97706 16%, transparent);
+  color: var(--cf-warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cf-router-human-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  text-align: start;
+}
+
+.cf-router-human-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cf-router-bottom-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.cf-router-agent-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-router-task-queue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 54px;
+  padding: 6px;
+  border-radius: var(--cf-radius);
+  background: color-mix(in oklab, var(--cf-subtle) 70%, transparent);
+}
+
+.cf-router-queue-empty {
+  padding: 8px;
+  text-align: center;
+}
+
+/* Cards: Request, Center Router, Specialist Agent */
+.cf-router-req-card,
+.cf-router-center-card,
+.cf-router-agent-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed) var(--cf-ease),
+    opacity var(--cf-speed) var(--cf-ease),
+    background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-router-req-card[data-compact] {
+  padding: 8px 10px;
+  gap: 5px;
+}
+
+.cf-router-req-card:hover,
+.cf-router-center-card:hover,
+.cf-router-agent-card:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+
+.cf-router-req-card[data-dimmed],
+.cf-router-agent-card[data-dimmed] {
+  opacity: 0.38;
+}
+
+.cf-router-req-card[data-open],
+.cf-router-agent-card[data-selected] {
+  box-shadow:
+    0 0 0 1.5px var(--cf-router-color, var(--cf-accent)),
+    var(--cf-shadow-hover);
+}
+
+/* Gradient Floor Glow on Lit Destination Agent */
+.cf-router-agent-card[data-lit] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--cf-router-color, var(--cf-accent)) 13%, var(--cf-surface)) 0%,
+    var(--cf-surface) 75%
+  );
+  box-shadow:
+    0 0 0 1.25px color-mix(in oklab, var(--cf-router-color, var(--cf-accent)) 55%, transparent),
+    var(--cf-shadow-hover);
+}
+
+.cf-router-agent-card[data-human][data-lit] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, #d97706 16%, var(--cf-surface)) 0%,
+    var(--cf-surface) 75%
+  );
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, #d97706 60%, transparent),
+    var(--cf-shadow-hover);
+}
+
+/* Marks & Headers */
+@keyframes cf-router-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.92); }
+}
+
+.cf-router-mark,
+.cf-router-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--cf-router-color, var(--cf-accent)) 13%, transparent);
+  color: var(--cf-router-color, var(--cf-accent));
+}
+
+.cf-router-mark[data-human] {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-router-mark[data-twinkle] {
+  animation: cf-router-twinkle 1.4s ease-in-out infinite;
+}
+
+.cf-router-card-head,
+.cf-router-req-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-router-name,
+.cf-router-req-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--cf-text);
+}
+
+.cf-router-channel-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+}
+
+.cf-router-req-conf {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+}
+
+.cf-router-req-conf[data-status="routed"] {
+  background: color-mix(in oklab, var(--cf-router-color, var(--cf-accent)) 14%, transparent);
+  color: var(--cf-router-color, var(--cf-accent));
+}
+
+.cf-router-req-conf[data-status="escalated"] {
+  background: color-mix(in oklab, var(--cf-warning) 16%, transparent);
+  color: var(--cf-warning);
+}
+
+.cf-router-req-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-router-req-from {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-router-req-state {
+  flex: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cf-router-req-state[data-status="escalated"] {
+  color: var(--cf-warning);
+}
+
+.cf-router-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.cf-router-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.cf-router-tag[data-tinted] {
+  background: color-mix(in oklab, var(--cf-tag-color, var(--cf-accent)) 15%, transparent);
+  color: var(--cf-tag-color, var(--cf-accent));
+}
+
+/* Router Confidence Bar & Shimmer */
+.cf-router-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-family: var(--cf-font-mono);
+  white-space: nowrap;
+}
+
+.cf-router-model-logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cf-router-activity,
+.cf-router-agent-act {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+}
+
+@keyframes cf-router-text-shimmer {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.cf-router-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--cf-ink-muted) 0%,
+    var(--cf-ink) 50%,
+    var(--cf-ink-muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cf-router-text-shimmer 2s linear infinite;
+}
+
+.cf-router-conf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-router-conf-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  overflow: hidden;
+}
+
+.cf-router-conf-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cf-router-color, var(--cf-accent));
+  transition: width 240ms var(--cf-ease);
+}
+
+.cf-router-queue-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-router-agent-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cf-router-human-badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, #d97706 15%, transparent);
+  color: var(--cf-warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Open Request Explanation Dialog */
+.cf-router-dialog {
+  position: relative;
+  z-index: 8;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow-popup);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: cf-appear 150ms var(--cf-ease);
+}
+
+.cf-router-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cf-router-dialog-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cf-router-dialog-title {
+  font-size: var(--cf-text-lg);
+}
+
+.cf-router-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cf-control-sm);
+  height: var(--cf-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink-muted);
+  cursor: pointer;
+}
+
+.cf-router-close-btn:hover {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-router-dialog-preview,
+.cf-router-dialog-reason {
+  margin: 0;
+  font-size: var(--cf-text);
+  color: var(--cf-ink);
+  line-height: 1.45;
+}
+
+.cf-router-dialog-reason {
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+}
+
+.cf-router-dialog-conf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-router-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cf-router-score-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cf-router-score-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-router-score-row[data-chosen] .cf-router-score-name {
+  font-weight: 600;
+}
+
+.cf-router-score-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-router-score-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  overflow: hidden;
+}
+
+.cf-router-score-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cf-router-reroute {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cf-router-reroute-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cf-router-reroute-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--cf-control);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+  font: 500 var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+}
+
+.cf-router-reroute-btn:hover {
+  background: color-mix(in oklab, var(--cf-ink) 9%, transparent);
+}
+
+.cf-router-reroute-btn[data-current] {
+  box-shadow: 0 0 0 1.25px var(--cf-router-color, var(--cf-accent));
+  background: color-mix(in oklab, var(--cf-router-color, var(--cf-accent)) 11%, transparent);
+}
+
+.cf-router-current-tag {
+  font-size: 10px;
+  color: var(--cf-ink-muted);
+}
+
+/* Narrow Single-Column Responsive Fallback (<640px) */
+@container cf-router (max-width: 639px) {
+  .cf-router-svg {
+    display: none;
+  }
+
+  .cf-router-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .cf-router-col-requests {
+    padding-inline-start: 12px;
+    border-inline-start: 1.5px solid var(--cf-line-hover);
+  }
+
+  .cf-router-col-agents {
+    padding-inline-start: 12px;
+    border-inline-start: 1.5px solid var(--cf-line-hover);
+  }
+
+  .cf-router-lanes {
+    gap: 14px;
+  }
+
+  .cf-router-top-lane {
+    align-items: stretch;
+  }
+
+  .cf-router-top-lane .cf-router-req-card,
+  .cf-router-middle-center,
+  .cf-router-human-branch {
+    width: 100%;
+    max-width: none;
+  }
+
+  .cf-router-bottom-agents {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-start: 12px;
+    border-inline-start: 1.5px solid var(--cf-line-hover);
+  }
+}

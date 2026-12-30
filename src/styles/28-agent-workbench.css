@@ -1,0 +1,745 @@
+/* Agent Workbench — Single request workspace linking requester, 3-row agent work area, files & tools */
+
+.cf-workbench {
+  container-type: inline-size;
+  container-name: cf-workbench;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cf-wb-header {
+  position: relative;
+  z-index: 4;
+  gap: 10px;
+}
+
+.cf-wb-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: var(--cf-pad);
+  background: var(--cf-canvas);
+  border-radius: var(--cf-radius);
+}
+
+.cf-wb-header + .cf-sr-only + .cf-wb-stage,
+.cf-wb-header ~ .cf-wb-stage {
+  border-radius: 0 0 var(--cf-radius) var(--cf-radius);
+}
+
+/* SVG Connectors & Hollow Endpoints */
+.cf-wb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cf-wb-connector {
+  fill: none;
+  stroke: var(--cf-line-strong);
+  stroke-width: 1.35;
+  stroke-opacity: 0.34;
+  stroke-linecap: round;
+  transition: stroke-opacity var(--cf-speed) var(--cf-ease);
+}
+
+.cf-wb-connector[data-active] {
+  stroke: var(--cf-wb-color, var(--cf-accent));
+  stroke-opacity: 0.55;
+}
+
+@keyframes cf-wb-pulse-run {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -24;
+    opacity: 0;
+  }
+}
+
+.cf-wb-pulse {
+  fill: none;
+  stroke: var(--cf-wb-color, var(--cf-accent));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 22 110;
+  animation: cf-wb-pulse-run 1.7s var(--cf-ease) infinite;
+}
+
+.cf-wb-endpoint {
+  fill: var(--cf-canvas);
+  stroke: var(--cf-line-strong);
+  stroke-width: 1.35;
+}
+
+.cf-wb-endpoint[data-active] {
+  stroke: var(--cf-accent);
+}
+
+/* Top Row: User | Agent | Files */
+.cf-wb-top-row {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(190px, 0.95fr) minmax(240px, 1.3fr) minmax(195px, 1fr);
+  gap: 26px;
+  align-items: stretch;
+}
+
+.cf-wb-top-row[data-no-files] {
+  grid-template-columns: minmax(200px, 0.95fr) minmax(260px, 1.3fr);
+}
+
+.cf-wb-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+}
+
+/* Marks & Avatars */
+@keyframes cf-wb-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.52; transform: scale(0.92); }
+}
+
+.cf-wb-mark,
+.cf-wb-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--cf-wb-color, var(--cf-accent)) 13%, transparent);
+  color: var(--cf-wb-color, var(--cf-accent));
+}
+
+.cf-wb-mark[data-person] {
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-wb-mark[data-twinkle] {
+  animation: cf-wb-twinkle 1.4s ease-in-out infinite;
+}
+
+.cf-wb-photo,
+.cf-wb-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 999px;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cf-subtle);
+}
+
+/* 1. User Card */
+.cf-wb-user-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-wb-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cf-wb-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cf-text);
+}
+
+.cf-wb-user-msg {
+  margin: 0;
+  color: var(--cf-ink);
+  font-size: var(--cf-text);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 2. Agent Card & Fixed 3-Row Work Area */
+.cf-wb-agent-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  margin: -4px -6px 0;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--cf-speed);
+}
+
+.cf-wb-agent-trigger:hover,
+.cf-wb-agent-trigger[data-open] {
+  background: var(--cf-subtle);
+}
+
+.cf-wb-agent-titles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cf-wb-agent-name {
+  font-weight: 600;
+  font-size: var(--cf-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-wb-agent-sub {
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-wb-status-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cf-wb-status-pill[data-status="working"],
+.cf-wb-status-pill[data-status="calling"] {
+  background: color-mix(in oklab, var(--cf-accent) 14%, transparent);
+  color: var(--cf-accent);
+}
+
+.cf-wb-status-pill[data-status="done"] {
+  background: color-mix(in oklab, var(--cf-success) 14%, transparent);
+  color: var(--cf-success);
+}
+
+.cf-wb-status-pill[data-status="used"] {
+  background: color-mix(in oklab, var(--cf-ink) 7%, transparent);
+  color: var(--cf-ink);
+}
+
+.cf-wb-work-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 86px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-canvas);
+  box-shadow: var(--cf-edge);
+}
+
+.cf-wb-empty-steps {
+  text-align: center;
+}
+
+.cf-wb-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@keyframes cf-wb-step-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-wb-step-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  min-width: 0;
+  font-size: var(--cf-text-sm);
+  animation: cf-wb-step-drop 170ms var(--cf-ease);
+}
+
+.cf-wb-step-placeholder {
+  visibility: hidden;
+  animation: none;
+}
+
+.cf-wb-step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--cf-line-strong);
+}
+
+.cf-wb-step-dot[data-done] {
+  background: var(--cf-success);
+}
+
+.cf-wb-step-dot[data-running] {
+  background: var(--cf-accent);
+  animation: cf-pulse 1.2s ease-in-out infinite;
+}
+
+.cf-wb-step-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes cf-wb-shimmer-run {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.cf-wb-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--cf-ink-muted) 0%,
+    var(--cf-ink) 50%,
+    var(--cf-ink-muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cf-wb-shimmer-run 2s linear infinite;
+}
+
+/* 3. Files Folder Card */
+.cf-wb-files-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cf-wb-folder-icon {
+  color: var(--cf-accent);
+  flex: none;
+}
+
+.cf-wb-files-title {
+  flex: 1;
+  font-weight: 600;
+  font-size: var(--cf-text);
+}
+
+.cf-wb-files-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cf-wb-file-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--cf-speed), box-shadow var(--cf-speed);
+}
+
+.cf-wb-file-btn:hover,
+.cf-wb-file-btn[data-open] {
+  background: var(--cf-subtle);
+}
+
+.cf-wb-file-btn[data-reading] {
+  background: color-mix(in oklab, var(--cf-accent) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cf-accent) 45%, transparent);
+}
+
+.cf-wb-file-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cf-ink-muted);
+  flex: none;
+}
+
+.cf-wb-file-btn[data-reading] .cf-wb-file-icon {
+  color: var(--cf-accent);
+}
+
+.cf-wb-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-wb-reading-tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cf-accent);
+}
+
+.cf-wb-more-btn {
+  align-self: flex-start;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font: 500 var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+}
+
+.cf-wb-more-btn:hover {
+  color: var(--cf-ink);
+  background: color-mix(in oklab, var(--cf-ink) 9%, transparent);
+}
+
+/* Bottom Row: Tools (Card-sized & Centered when 1–2) */
+.cf-wb-tools-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cf-wb-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 180px;
+  max-width: 240px;
+  min-width: 170px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--cf-speed), background var(--cf-speed);
+}
+
+.cf-wb-tool-card:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+
+.cf-wb-tool-card[data-open] {
+  box-shadow:
+    0 0 0 1.5px var(--cf-wb-color, var(--cf-accent)),
+    var(--cf-shadow-hover);
+}
+
+.cf-wb-tool-card[data-calling] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--cf-wb-color, var(--cf-accent)) 12%, var(--cf-surface)) 0%,
+    var(--cf-surface) 75%
+  );
+  box-shadow:
+    0 0 0 1.25px color-mix(in oklab, var(--cf-wb-color, var(--cf-accent)) 55%, transparent),
+    var(--cf-shadow-hover);
+}
+
+.cf-wb-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-wb-tool-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-wb-tool-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--cf-text);
+}
+
+.cf-wb-tool-scope {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+}
+
+.cf-wb-tool-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--cf-text-sm);
+  color: var(--cf-ink-muted);
+}
+
+.cf-wb-tool-last {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-wb-more-tools-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 130px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: var(--cf-ink-muted);
+  font: 600 var(--cf-text-sm)/1.3 var(--cf-font);
+  cursor: pointer;
+}
+
+.cf-wb-more-tools-card:hover,
+.cf-wb-more-tools-card[data-open] {
+  color: var(--cf-ink);
+  box-shadow: var(--cf-shadow);
+}
+
+/* Inspection Info Card */
+@keyframes cf-wb-info-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-wb-info-card {
+  position: relative;
+  z-index: 6;
+  padding: 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow-popup);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: cf-wb-info-rise 180ms var(--cf-ease);
+}
+
+.cf-wb-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cf-wb-info-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-wb-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cf-control-sm);
+  height: var(--cf-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink-muted);
+  cursor: pointer;
+}
+
+.cf-wb-close-btn:hover {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-wb-info-now {
+  margin: 0;
+  font-size: var(--cf-text);
+  color: var(--cf-ink);
+}
+
+.cf-wb-detail-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.cf-wb-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+}
+
+.cf-wb-detail-row dt {
+  font-size: 11px;
+  color: var(--cf-ink-muted);
+}
+
+.cf-wb-detail-row dd {
+  margin: 0;
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+}
+
+.cf-wb-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cf-wb-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cf-wb-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+  font-size: 11px;
+}
+
+.cf-wb-info-steps,
+.cf-wb-extra-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-wb-step-state {
+  margin-inline-start: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cf-accent);
+}
+
+/* Below 720px: Everything stacks without connectors */
+@container cf-workbench (max-width: 719px) {
+  .cf-wb-svg {
+    display: none;
+  }
+
+  .cf-wb-stage {
+    gap: 12px;
+  }
+
+  .cf-wb-top-row,
+  .cf-wb-top-row[data-no-files] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .cf-wb-tools-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cf-wb-tool-card,
+  .cf-wb-more-tools-card {
+    max-width: none;
+    width: 100%;
+  }
+}

@@ -1,0 +1,361 @@
+/* Agent Recap — Peak-per-event timeline area chart above Needs you, Failed, and Done action lanes */
+
+.cf-recap {
+  container-type: inline-size;
+  container-name: cf-recap;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cf-recap-header {
+  gap: 10px;
+}
+
+/* Decorative Timeline Peak Area Chart */
+.cf-recap-chart-wrap {
+  position: relative;
+  padding: 10px var(--cf-pad) 6px;
+  background: var(--cf-canvas);
+  border-bottom: 0.5px solid var(--cf-line);
+}
+
+.cf-recap-chart-svg {
+  display: block;
+  width: 100%;
+  height: 76px;
+  cursor: crosshair;
+  overflow: visible;
+}
+
+.cf-recap-baseline {
+  stroke: var(--cf-line-hover);
+  stroke-width: 1;
+}
+
+@keyframes cf-recap-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cf-recap-line {
+  fill: none;
+  stroke: var(--cf-accent);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cf-recap-chart-svg[data-animate] .cf-recap-line {
+  stroke-dasharray: 100;
+  animation: cf-recap-draw var(--cf-recap-replay, 1800ms) var(--cf-ease) both;
+}
+
+.cf-recap-chart-svg[data-animate] .cf-recap-area {
+  animation: cf-appear var(--cf-recap-replay, 1800ms) var(--cf-ease) both;
+}
+
+.cf-recap-cursor-line {
+  stroke: var(--cf-line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.cf-recap-dot {
+  fill: var(--cf-accent);
+  stroke: var(--cf-surface);
+  stroke-width: 1.4;
+  transition: r 120ms var(--cf-ease), transform 120ms var(--cf-ease);
+}
+
+.cf-recap-dot[data-kind="needs"] {
+  fill: var(--cf-warning);
+}
+
+.cf-recap-dot[data-kind="failed"] {
+  fill: var(--cf-danger);
+}
+
+.cf-recap-dot[data-kind="done"] {
+  fill: var(--cf-success);
+}
+
+.cf-recap-chart-tip {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: var(--cf-pad);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(320px, calc(100% - 32px));
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow);
+  font-size: var(--cf-text-sm);
+  pointer-events: none;
+}
+
+.cf-recap-tip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--cf-accent);
+}
+
+.cf-recap-tip-dot[data-kind="needs"] {
+  background: var(--cf-warning);
+}
+
+.cf-recap-tip-dot[data-kind="failed"] {
+  background: var(--cf-danger);
+}
+
+.cf-recap-tip-dot[data-kind="done"] {
+  background: var(--cf-success);
+}
+
+.cf-recap-tip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* Three Equal-Height Lanes */
+.cf-recap-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: var(--cf-pad);
+  background: var(--cf-canvas);
+  border-radius: 0 0 var(--cf-radius) var(--cf-radius);
+}
+
+.cf-recap-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-recap-lane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cf-recap-lane-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--cf-text);
+  font-weight: 600;
+}
+
+.cf-recap-lane-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-recap-empty {
+  padding: 16px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  text-align: center;
+}
+
+.cf-recap-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Equal-height cards ending in one fixed bottom action strip */
+.cf-recap-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 108px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  transition: box-shadow var(--cf-speed) var(--cf-ease), background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-recap-card[data-highlighted] {
+  box-shadow:
+    0 0 0 1.5px var(--cf-accent),
+    var(--cf-shadow-hover);
+}
+
+.cf-recap-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cf-recap-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.cf-recap-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--cf-text);
+}
+
+.cf-recap-count-pill {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cf-recap-card-detail {
+  margin: 0;
+  min-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-recap-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.cf-recap-state-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cf-recap-state-tag[data-kind="needs"] {
+  background: color-mix(in oklab, var(--cf-warning) 15%, transparent);
+  color: var(--cf-warning);
+}
+
+.cf-recap-state-tag[data-kind="failed"] {
+  background: color-mix(in oklab, var(--cf-danger) 14%, transparent);
+  color: var(--cf-danger);
+}
+
+.cf-recap-state-tag[data-acted] {
+  background: color-mix(in oklab, var(--cf-success) 14%, transparent);
+  color: var(--cf-success);
+}
+
+.cf-recap-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.cf-recap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--cf-control-sm);
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  font: 500 var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--cf-speed), opacity var(--cf-speed);
+}
+
+.cf-recap-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cf-recap-btn-primary {
+  background: var(--cf-primary);
+  color: var(--cf-on-primary);
+}
+
+.cf-recap-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.cf-recap-btn-secondary {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-recap-btn-secondary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cf-ink) 10%, transparent);
+}
+
+.cf-recap-btn-ghost {
+  background: transparent;
+  color: var(--cf-ink-muted);
+}
+
+.cf-recap-btn-ghost:hover:not(:disabled) {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+
+.cf-recap-more {
+  padding-inline: 4px;
+}
+
+/* Below 640px the three lanes stack */
+@container cf-recap (max-width: 639px) {
+  .cf-recap-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
