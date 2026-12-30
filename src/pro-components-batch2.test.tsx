@@ -134,7 +134,7 @@ describe("AgentFleet", () => {
     // Escape closes dialog and restores focus to the treeitem
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(waitingSub).toHaveFocus();
+    await waitFor(() => expect(waitingSub).toHaveFocus());
 
     // Reopen and press Approve
     await user.click(waitingSub);
@@ -395,7 +395,7 @@ describe("AgentWorkbench", () => {
     // Escape closes info card and restores focus to tool button
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region", { name: "KYB Registry details" })).not.toBeInTheDocument();
-    expect(toolBtn).toHaveFocus();
+    await waitFor(() => expect(toolBtn).toHaveFocus());
   });
 
   it("announces new steps, handles empty/done states cleanly, and passes axe", async () => {

@@ -2,6 +2,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -155,6 +156,12 @@ export function AgentRecap({
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const primaryBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  // Runs once the next phase is on the page: after a promise, a frame can come before React renders.
+  const focusNext = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    focusNext.current?.();
+    focusNext.current = null;
+  }, [phases]);
   const undoBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const redoBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
@@ -280,11 +287,9 @@ export function AgentRecap({
     try {
       await onAction?.(event);
       const pastWord = pastTenseForAction(actionWord, event.kind, event.doneLabel);
+      focusNext.current = () => undoBtnRefs.current.get(event.id)?.focus();
       setPhases((prev) => ({ ...prev, [event.id]: "acted" }));
       setAnnouncement(`${pastWord}: ${event.title}`);
-      window.requestAnimationFrame(() => {
-        undoBtnRefs.current.get(event.id)?.focus();
-      });
     } catch {
       setPhases((prev) => ({ ...prev, [event.id]: "idle" }));
       setAnnouncement(`Could not ${actionWord.toLowerCase()}: ${event.title}`);
@@ -297,9 +302,7 @@ export function AgentRecap({
     try {
       await onUndo?.(event);
       const nextPhase: CardPhase = event.kind === "done" ? "undone" : "undone";
-      setPhases((prev) => ({ ...prev, [event.id]: nextPhase }));
-      setAnnouncement(`Undone: ${event.title}`);
-      window.requestAnimationFrame(() => {
+      focusNext.current = () => {
         if (event.kind === "done" && onRedo) {
           redoBtnRefs.current.get(event.id)?.focus();
         } else {
@@ -307,7 +310,9 @@ export function AgentRecap({
           if (primary) primary.focus();
           else redoBtnRefs.current.get(event.id)?.focus();
         }
-      });
+      };
+      setPhases((prev) => ({ ...prev, [event.id]: nextPhase }));
+      setAnnouncement(`Undone: ${event.title}`);
     } catch {
       setPhases((prev) => ({ ...prev, [event.id]: prevPhase }));
     }
@@ -318,15 +323,13 @@ export function AgentRecap({
     try {
       await onRedo?.(event);
       const nextPhase: CardPhase = event.kind === "done" ? "idle" : "acted";
+      focusNext.current = () => undoBtnRefs.current.get(event.id)?.focus();
       setPhases((prev) => ({ ...prev, [event.id]: nextPhase }));
       const pastWord =
         event.kind === "done"
           ? "Redone"
           : pastTenseForAction(actionWord, event.kind, event.doneLabel);
       setAnnouncement(`${pastWord}: ${event.title}`);
-      window.requestAnimationFrame(() => {
-        undoBtnRefs.current.get(event.id)?.focus();
-      });
     } catch {
       setPhases((prev) => ({ ...prev, [event.id]: "undone" }));
     }
