@@ -1,0 +1,363 @@
+/* Agent Board — Stacked overview of leads, agents, projects, outputs & destinations */
+
+.cf-board {
+  container-type: inline-size;
+  container-name: cf-board;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cf-board-head {
+  gap: 10px;
+}
+
+.cf-board-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cf-board-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: var(--cf-pad);
+  background: var(--cf-canvas);
+}
+
+.cf-board-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cf-board-line {
+  fill: none;
+  stroke: var(--cf-board-tone, var(--cf-line-strong));
+  stroke-opacity: 0.42;
+  stroke-linecap: round;
+  transition: stroke-opacity 200ms var(--cf-ease), stroke-width 200ms var(--cf-ease);
+}
+
+.cf-board-line[data-highlighted] {
+  stroke-opacity: 0.92;
+}
+
+.cf-board-line[data-dimmed] {
+  stroke-opacity: 0.08;
+}
+
+@keyframes cf-board-spark-run {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -24;
+    opacity: 0;
+  }
+}
+
+.cf-board-spark {
+  fill: none;
+  stroke: var(--cf-board-tone, var(--cf-accent));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 18 110;
+  stroke-dashoffset: 100;
+  animation: cf-board-spark-run 820ms var(--cf-ease) forwards;
+}
+
+.cf-board-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cf-board-cols, 1), minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-board-cell {
+  display: flex;
+  min-width: 0;
+}
+
+.cf-board-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  color: var(--cf-ink);
+  box-shadow: var(--cf-shadow);
+  text-align: start;
+  font: var(--cf-text)/1.4 var(--cf-font);
+  transition:
+    opacity 200ms var(--cf-ease),
+    box-shadow 200ms var(--cf-ease),
+    transform 160ms var(--cf-ease),
+    background 200ms var(--cf-ease);
+}
+
+.cf-board-card-btn {
+  cursor: pointer;
+}
+
+.cf-board-card-btn:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+
+.cf-board-card-btn:active {
+  transform: scale(0.985);
+}
+
+.cf-board-card[data-dimmed] {
+  opacity: 0.28;
+}
+
+.cf-board-card[data-highlighted] {
+  box-shadow: 0 0 0 1px var(--cf-line-hover), var(--cf-shadow-hover);
+}
+
+.cf-board-project-card {
+  padding: 0;
+  gap: 0;
+  justify-content: space-between;
+}
+
+.cf-board-card-body,
+.cf-board-card-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+}
+
+.cf-board-card-hit {
+  cursor: pointer;
+}
+
+.cf-board-project-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px 10px;
+}
+
+.cf-board-project-card[data-flagged] {
+  background: color-mix(in oklab, var(--cf-danger) 5%, var(--cf-surface));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cf-danger) 42%, transparent), var(--cf-shadow);
+}
+
+.cf-board-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-board-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--cf-board-tone, var(--cf-accent));
+}
+
+.cf-board-mark-working {
+  animation: cf-pulse 1.6s ease-in-out infinite;
+}
+
+.cf-board-logo,
+.cf-board-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--cf-ink-muted);
+}
+
+.cf-board-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: var(--cf-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-board-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--cf-line-strong);
+}
+
+.cf-board-status-dot[data-status="working"] {
+  background: var(--cf-success);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cf-success) 20%, transparent);
+}
+
+.cf-board-status-dot[data-status="waiting"] {
+  background: var(--cf-warning);
+}
+
+.cf-board-status-dot[data-status="failed"] {
+  background: var(--cf-danger);
+}
+
+.cf-board-status-dot[data-status="done"] {
+  background: var(--cf-accent);
+}
+
+.cf-board-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cf-board-status-text,
+.cf-board-sub {
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  text-transform: capitalize;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-board-sub {
+  text-transform: none;
+}
+
+@keyframes cf-board-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.cf-board-latest {
+  margin: 0;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-board-latest[data-fresh] {
+  animation: cf-board-blur-in 260ms var(--cf-ease);
+}
+
+.cf-board-need-text {
+  margin: 0;
+  color: var(--cf-danger);
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-board-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+@keyframes cf-board-bar-grow {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.cf-board-bar {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--cf-board-tone, var(--cf-accent));
+  opacity: 0.78;
+  transform-origin: bottom;
+  animation: cf-board-bar-grow 240ms var(--cf-ease);
+}
+
+/* Below 640px: connector lines step aside, agents & outputs wrap two per row, projects stack */
+@container cf-board (max-width: 639px) {
+  .cf-board-svg {
+    display: none;
+  }
+  .cf-board-stage {
+    gap: 14px;
+  }
+  .cf-board-row-agents,
+  .cf-board-row-outputs,
+  .cf-board-row-leads,
+  .cf-board-row-destinations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cf-board-row-projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .cf-board-svg {
+    display: none;
+  }
+  .cf-board-stage {
+    gap: 14px;
+  }
+  .cf-board-row-agents,
+  .cf-board-row-outputs,
+  .cf-board-row-leads,
+  .cf-board-row-destinations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cf-board-row-projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
