@@ -190,14 +190,17 @@ function verticalBezier(x1: number, y1: number, x2: number, y2: number): string 
   return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${(y1 + dy).toFixed(1)}, ${x2.toFixed(1)} ${(y2 - dy).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
 
+// One shared list: a new default on every render would measure and set state without end.
+const NONE: never[] = [];
+
 /** Stacked overview of leads, agents, projects, outputs and destinations connected by live update sparks. */
 export function AgentBoard({
   agents,
   projects,
-  outputs = [],
-  leads = [],
-  destinations = [],
-  updates = [],
+  outputs = NONE,
+  leads = NONE,
+  destinations = NONE,
+  updates = NONE,
   onReview,
   onOpen,
   highlight,

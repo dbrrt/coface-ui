@@ -141,6 +141,17 @@ describe("AgentBoard", () => {
     expect(liveRegion).toHaveTextContent("Intake Bot: Published migration summary in Ledger Rollout");
   });
 
+  it("settles without the optional rows when cards have a size", () => {
+    // jsdom has no layout, so without this nothing is measured.
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 40));
+    try {
+      render(<AgentBoard title="Org Flow" agents={boardAgents} projects={boardProjects} />);
+      expect(screen.getByRole("heading", { name: "Org Flow" })).toBeInTheDocument();
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("has zero axe accessibility violations", async () => {
     const { container } = render(
       <div className="cf-root">
