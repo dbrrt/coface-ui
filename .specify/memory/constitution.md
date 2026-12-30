@@ -54,7 +54,7 @@ Rationale: the reference analysis found many views over the same data and few di
 - Behaviour such as focus, dismissal and list navigation MUST build on Base UI where it has a
   matching primitive.
 - Styling MUST be plain CSS with `cf-` classes and `--cf-*` variables, so consumers can theme it.
-- Every public component MUST have a Ladle story, published to GitHub Pages from `main`.
+- Every public component MUST have a Storybook story, published to GitHub Pages from `main`.
 
 ## Development Workflow
 

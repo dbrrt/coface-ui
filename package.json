@@ -25,9 +25,9 @@
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
-    "dev": "ladle serve",
+    "dev": "storybook dev -p 6006",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cat src/styles/*.css > dist/styles.css",
-    "build:gallery": "ladle build",
+    "build:gallery": "storybook build -o build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepare": "npm run build"
@@ -41,7 +41,9 @@
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^6.0.1",
-    "@ladle/react": "^5.1.1",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/addon-themes": "^11.1.2",
+    "@storybook/react-vite": "^11.1.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -52,7 +54,9 @@
     "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "storybook": "^11.1.2",
     "typescript": "^5.9.3",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
