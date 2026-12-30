@@ -1,0 +1,77 @@
+/* Email Draft: a written email to check and send, folding into a receipt */
+
+.cf-emd {
+  container-type: inline-size;
+  container-name: cf-emd;
+  max-width: 520px;
+  overflow: hidden;
+}
+
+/* The draft closes while the receipt opens, so the height glides between them. */
+.cf-emd-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms var(--cf-ease), opacity 200ms; }
+.cf-emd-fold[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.cf-emd-clip { min-width: 0; min-height: 0; overflow: hidden; }
+
+.cf-emd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px var(--cf-pad); border-bottom: 0.5px solid var(--cf-line-hover); }
+.cf-emd-record { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; overflow-wrap: anywhere; }
+.cf-emd-account { flex-basis: 100%; }
+.cf-emd-amount { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.cf-emd-body { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; padding: 12px var(--cf-pad); transition: opacity var(--cf-speed); }
+.cf-emd-body[inert] { opacity: 0.6; }
+
+.cf-emd-to { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.cf-emd-contact { flex: 0 1 190px; min-width: 0; }
+.cf-emd-address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-emd-subject { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cf-emd-subject .cf-muted { margin-inline-end: 4px; font-weight: 400; }
+
+.cf-emd-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; }
+.cf-emd-edit { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+
+.cf-emd-text {
+  width: 100%;
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  animation: cf-appear 220ms;
+}
+
+.cf-emd-field { width: 100%; min-height: 120px; line-height: 1.6; }
+
+.cf-emd-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 2px 2px 8px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+}
+
+.cf-emd-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-emd-file > :is(svg, .cf-button) { flex: none; }
+.cf-emd-attach { max-width: 100%; margin-inline-start: -8px; }
+.cf-emd-error { margin: 0; color: var(--cf-danger); }
+
+.cf-emd-foot { display: flex; align-items: center; gap: 6px; padding: 10px var(--cf-pad); border-top: 0.5px solid var(--cf-line-hover); background: var(--cf-canvas); }
+.cf-emd-foot .cf-button { flex: none; }
+.cf-emd-agent { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-emd-hint { font: inherit; opacity: 0.7; }
+
+.cf-emd-receipt { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px var(--cf-pad); outline: 0; }
+.cf-emd-receipt .cf-button { flex: none; }
+.cf-emd-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-emd-mark { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--cf-subtle); color: var(--cf-ink-muted); }
+.cf-emd-mark[data-kind="sent"] { background: var(--cf-success); color: var(--cf-surface); }
+
+@media (pointer: coarse) {
+  .cf-emd-foot .cf-button, .cf-emd-receipt .cf-button { height: 40px; padding: 0 14px; }
+}
+
+@container cf-emd (max-width: 379px) {
+  .cf-emd-address, .cf-emd-hint { display: none; }
+  .cf-emd-contact { flex: 1; }
+}
