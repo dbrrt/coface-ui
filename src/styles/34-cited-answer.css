@@ -1,0 +1,103 @@
+/* Cited Answer: an answer and its sources, highlighted from both sides */
+
+.cf-ca {
+  container-type: inline-size;
+  container-name: cf-ca;
+  max-width: 460px;
+  overflow: hidden;
+}
+
+.cf-ca-head { padding: 12px var(--cf-pad) 0; }
+.cf-ca-text { padding: 10px var(--cf-pad) 14px; line-height: 1.65; }
+.cf-ca-text p { margin: 0; }
+.cf-ca-text p + p { margin-top: 10px; }
+
+.cf-ca-segment {
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background var(--cf-speed), color var(--cf-speed), box-shadow var(--cf-speed);
+}
+
+.cf-ca-text[data-fade] .cf-ca-segment:not([data-lit]) { color: var(--cf-ink-muted); }
+
+.cf-ca-segment[data-lit] {
+  background: color-mix(in srgb, var(--cf-accent) 13%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cf-accent) 13%, transparent);
+}
+
+.cf-ca-marker { position: relative; border: 0; vertical-align: 1px; cursor: pointer; transition: background var(--cf-speed), color var(--cf-speed); }
+.cf-ca-marker[aria-expanded="true"] { background: var(--cf-primary); color: var(--cf-on-primary); }
+.cf-ca-marker[data-lit] { background: var(--cf-accent); color: var(--cf-surface); }
+
+/* Folds to nothing without knowing the height of the quote. */
+.cf-ca-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--cf-ease); }
+.cf-ca-fold[data-open] { grid-template-rows: 1fr; }
+.cf-ca-clip { min-height: 0; overflow: hidden; }
+
+.cf-ca-preview {
+  display: grid;
+  gap: 8px;
+  margin: 0 var(--cf-pad) 14px;
+  padding: 12px;
+  border-radius: calc(var(--cf-radius) - 2px);
+  background: var(--cf-subtle);
+  animation: cf-appear 200ms var(--cf-ease);
+}
+
+.cf-ca-source { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
+.cf-ca-source strong { font-weight: 500; }
+.cf-ca-source .cf-cite { margin: 0; align-self: center; }
+.cf-ca-preview blockquote { margin: 0; padding-inline-start: 10px; border-inline-start: 2px solid var(--cf-line-hover); }
+.cf-ca-preview mark { border-radius: 3px; background: color-mix(in srgb, var(--cf-accent) 20%, transparent); color: inherit; }
+.cf-ca-actions { display: flex; gap: 6px; }
+.cf-ca-actions a { text-decoration: none; }
+
+.cf-ca-tray { padding: 10px var(--cf-pad); border-top: 0.5px solid var(--cf-line-hover); background: var(--cf-canvas); }
+.cf-ca-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cf-ca-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: var(--cf-control-sm);
+  padding: 0 8px 0 3px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: inherit;
+  font: var(--cf-text-sm)/1 var(--cf-font);
+  cursor: pointer;
+  transition: background var(--cf-speed), box-shadow var(--cf-speed);
+}
+
+.cf-ca-chip .cf-cite { margin: 0; }
+.cf-ca-chip-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.cf-ca-chip[data-lit] { background: color-mix(in srgb, var(--cf-accent) 13%, var(--cf-surface)); }
+.cf-ca-chip[aria-expanded="true"] { box-shadow: 0 0 0 1px var(--cf-ink); }
+
+.cf-ca-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--cf-control-sm); margin-top: 6px; }
+.cf-ca-status .cf-button { flex: none; }
+.cf-ca-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: cf-appear 160ms; }
+
+@media (pointer: coarse) {
+  /* A larger area to press, without moving the text. */
+  .cf-ca-marker::after { content: ""; position: absolute; inset: -10px -6px; }
+}
+
+@container cf-ca (max-width: 359px) {
+  .cf-ca-head, .cf-ca-text, .cf-ca-tray { padding-inline: 12px; }
+  .cf-ca-preview { margin-inline: 12px; padding: 10px; }
+  .cf-ca-source .cf-cite { display: none; }
+}
+
+@container cf-ca (max-width: 279px) {
+  .cf-ca-copy { display: none; }
+}
+
+@media (forced-colors: active) {
+  .cf-ca-segment[data-lit] { text-decoration: underline; }
+  .cf-ca-chip { border: 1px solid ButtonText; }
+}
