@@ -1,0 +1,167 @@
+/* Fan-out Grid: one cell per task of a job that many workers share */
+
+.cf-fan {
+  container-type: inline-size;
+  container-name: cf-fan;
+  overflow: hidden;
+  --cf-fan-size: 18px;
+}
+
+.cf-fan-titles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cf-fan-titles .cf-card-title { white-space: nowrap; }
+.cf-fan-icon { display: inline-flex; flex: none; }
+
+.cf-fan-job {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+}
+
+.cf-fan-numbers {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cf-fan-numbers strong { color: var(--cf-ink); font-weight: 500; }
+
+.cf-fan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--cf-fan-size));
+  gap: 4px;
+  justify-content: space-between;
+  padding: 4px var(--cf-pad) 14px;
+}
+
+.cf-fan-cell {
+  width: var(--cf-fan-size);
+  height: var(--cf-fan-size);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  transition: opacity var(--cf-speed), box-shadow var(--cf-speed);
+  animation: cf-appear 200ms var(--cf-ease) var(--cf-fan-wave, 0ms) backwards;
+}
+
+.cf-fan-cell[data-dim] { opacity: 0.2; }
+.cf-fan-cell:is(:hover, [data-open]) { box-shadow: 0 0 0 1.5px var(--cf-surface), 0 0 0 3px var(--cf-line-strong); }
+.cf-fan-cell[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--cf-surface), 0 0 0 3px var(--cf-ink); }
+
+.cf-fan-fill,
+.cf-fan-key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.12));
+}
+
+.cf-fan-fill { width: 100%; height: 100%; }
+.cf-fan-key { width: 9px; height: 9px; border-radius: 3px; }
+
+.cf-fan-cell[data-status="done"] .cf-fan-fill,
+.cf-fan-key[data-status="done"] { background: var(--cf-success); }
+
+.cf-fan-cell[data-status="failed"] .cf-fan-fill,
+.cf-fan-key[data-status="failed"] { background: var(--cf-danger); }
+
+.cf-fan-cell[data-status="running"] .cf-fan-fill,
+.cf-fan-key[data-status="running"] {
+  background: color-mix(in srgb, var(--cf-accent) 45%, var(--cf-surface));
+}
+
+/* Hollow, so it does not depend on amber alone. */
+.cf-fan-cell[data-status="retrying"] .cf-fan-fill,
+.cf-fan-key[data-status="retrying"] {
+  background: color-mix(in srgb, var(--cf-warning) 20%, var(--cf-surface));
+  box-shadow: inset 0 0 0 2px var(--cf-warning);
+}
+
+.cf-fan-cell:is([data-status="done"], [data-status="failed"]) .cf-fan-fill { animation: cf-pop 180ms var(--cf-ease); }
+.cf-fan-cell[data-status="retrying"] .cf-fan-fill { animation: cf-pulse 1.6s ease-in-out infinite; }
+
+.cf-fan-fill svg { width: 60%; height: 60%; fill: none; stroke: var(--cf-surface); stroke-width: 1.4; stroke-linecap: round; }
+
+.cf-fan-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.35)) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: cf-fan-sweep 1.8s linear var(--cf-fan-offset, 0ms) infinite;
+}
+
+@keyframes cf-fan-sweep {
+  60%, 100% { transform: translateX(100%); }
+}
+
+/* Fixed height, so pointing at tasks does not move the layout. */
+.cf-fan-details {
+  height: 60px;
+  padding: 8px var(--cf-pad);
+  overflow: hidden;
+  border-top: 0.5px solid var(--cf-line-hover);
+}
+
+.cf-fan-task { animation: cf-appear 140ms var(--cf-ease); }
+.cf-fan-task-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cf-fan-task-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.cf-fan-task-facts { flex: none; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-fan-task-text { margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); }
+.cf-fan-task-text[data-error] { color: var(--cf-danger); }
+
+.cf-fan-tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px calc(var(--cf-pad) - 8px);
+  border-top: 0.5px solid var(--cf-line-hover);
+  background: var(--cf-canvas);
+}
+
+.cf-fan-counts { display: flex; flex-wrap: wrap; gap: 2px; }
+.cf-fan-count { height: var(--cf-control-sm); padding: 0 8px; font-size: var(--cf-text-sm); }
+.cf-fan-count strong { color: var(--cf-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) {
+  .cf-fan { --cf-fan-size: 26px; }
+}
+
+@container cf-fan (max-width: 519px) {
+  .cf-fan-head { flex-wrap: wrap; }
+  .cf-fan-titles, .cf-fan-numbers { flex: 1 0 100%; }
+  .cf-fan-grid { gap: 3px; }
+  .cf-fan-details { height: 78px; }
+  .cf-fan-task-line { flex-wrap: wrap; gap: 0 8px; }
+  .cf-fan-task-facts { flex: 1 0 100%; overflow: hidden; text-overflow: ellipsis; }
+  .cf-fan-task-text { margin-top: 0; }
+}
+
+@media (pointer: fine) {
+  @container cf-fan (max-width: 519px) {
+    .cf-fan-grid { --cf-fan-size: 14px; }
+  }
+}
+
+@media (forced-colors: active) {
+  .cf-fan-fill, .cf-fan-key { forced-color-adjust: none; }
+  .cf-fan-cell:is([data-open], [aria-pressed="true"]) { outline: 2px solid Highlight; }
+}

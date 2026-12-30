@@ -1,0 +1,114 @@
+/* Model Usage: one stacked bar per company, a segment per model */
+
+.cf-mu {
+  container-type: inline-size;
+  container-name: cf-mu;
+}
+
+.cf-mu-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--cf-pad) 8px;
+}
+
+.cf-mu-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 2px 0 0; }
+.cf-mu-total strong { font-size: 1.25rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.cf-mu-change { color: var(--cf-tone); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; }
+.cf-mu-empty { margin: 0; padding: 0 var(--cf-pad); color: var(--cf-ink-muted); }
+
+.cf-mu-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cf-mu-count), minmax(0, 1fr));
+  margin: 4px var(--cf-pad) var(--cf-pad);
+}
+
+.cf-mu-company {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: opacity 200ms;
+}
+
+.cf-mu-company[data-dim] { opacity: 0.4; }
+
+/* The bar's height is a share of what is left under the value. */
+.cf-mu-plot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 200px; padding-top: 24px; border-bottom: 1px solid var(--cf-line-hover); }
+.cf-mu-value { flex: none; height: 20px; margin-top: -20px; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; }
+
+.cf-mu-bar {
+  display: flex;
+  flex-direction: column-reverse;
+  width: min(56px, 70%);
+  overflow: hidden;
+  border-radius: var(--cf-radius-sm) var(--cf-radius-sm) 0 0;
+  transform-origin: bottom;
+  transition: height 320ms var(--cf-ease);
+  animation: cf-mu-rise 360ms var(--cf-ease) calc(var(--cf-mu-order, 0) * 50ms) backwards;
+}
+
+.cf-mu-bar > span {
+  flex: none;
+  background: color-mix(in oklab, var(--cf-mu-color) var(--cf-mu-shade), var(--cf-surface));
+  box-shadow: inset 0 1px var(--cf-surface);
+  transition: height 320ms var(--cf-ease);
+}
+
+@keyframes cf-mu-rise { from { transform: scaleY(0); } }
+
+.cf-mu-label { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 20px; }
+.cf-mu-logo { display: inline-flex; flex: none; }
+.cf-mu-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cf-text-sm); }
+
+.cf-mu-card {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: min(230px, calc(50% - 36px));
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow-popup);
+  font-size: var(--cf-text-sm);
+  pointer-events: none;
+  animation: cf-appear 140ms var(--cf-ease);
+}
+
+.cf-mu-card[data-side="end"] { inset-inline-start: calc((var(--cf-mu-index) + 0.5) / var(--cf-mu-count) * 100% + 36px); }
+.cf-mu-card[data-side="start"] { inset-inline-end: calc((var(--cf-mu-count) - var(--cf-mu-index) - 0.5) / var(--cf-mu-count) * 100% + 36px); }
+
+.cf-mu-card-title { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-weight: 500; }
+.cf-mu-card-title span { color: var(--cf-ink-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.cf-mu :is(.cf-mu-card, .cf-mu-tasks) ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cf-mu :is(.cf-mu-card, .cf-mu-tasks) li { display: flex; align-items: center; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
+.cf-mu-model { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-mu-share { min-width: 32px; color: var(--cf-ink-muted); text-align: end; }
+
+.cf-mu-swatch { flex: none; width: 8px; height: 8px; border-radius: 2px; background: color-mix(in oklab, var(--cf-mu-color) var(--cf-mu-shade), var(--cf-surface)); }
+
+.cf-mu-tasks { padding: 12px var(--cf-pad) var(--cf-pad); border-top: 0.5px solid var(--cf-line-hover); font-size: var(--cf-text-sm); }
+.cf-mu-tasks > .cf-muted { margin-bottom: 8px; }
+.cf-mu .cf-mu-tasks ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+.cf-mu-kind { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; background: color-mix(in srgb, var(--cf-mu-color) 16%, transparent); color: var(--cf-mu-color); }
+.cf-mu-kind:empty { width: 10px; height: 10px; border-radius: 3px; background: var(--cf-mu-color); }
+
+@container cf-mu (max-width: 419px) {
+  .cf-mu-head { flex-direction: column; }
+  .cf-mu-name[data-logo] { display: none; }
+  .cf-mu .cf-mu-tasks ul { grid-template-columns: minmax(0, 1fr); }
+  .cf-mu-card, .cf-mu-card[data-side] { inset-inline: 0; width: auto; }
+}
+
+@media (forced-colors: active) {
+  .cf-mu-bar > span, .cf-mu-swatch, .cf-mu-kind:empty { forced-color-adjust: none; }
+}

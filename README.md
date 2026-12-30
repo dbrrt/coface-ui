@@ -65,10 +65,10 @@ Popups render at the end of `<body>`, so set these on `<html>` if they should ap
 | Surfaces | Card, Separator, ScrollArea, ResizableSplit |
 | Status & feedback | Badge, Avatar, AvatarGroup, Kbd, Spinner, Skeleton, SkeletonGroup, EmptyState, NotificationStack, ProgressTracker, SetupGuide, TipsPanel, ChangeSummary, SmartRecommendation, ProjectCard |
 | Agents & governance | StatusBadge, ToolCallCard, ApprovalCard, ApprovalQueue, ReviewCenter, ExtractionReview, ConfidenceGate, ConflictRadar, BillingSchedule, AgentPlan, ActivityLog, IncidentCard, AgentMonitor, AgentIsland, RunningNow, RunTransit, SessionBrowser, ResearchProgress, AgentLanes, ChangeLedger, WorkQueue, TaskCard, TaskColumn, SteeringInput, AwayRecap, SequenceDiagram, AgentInbox, AgentFindings, AgentGroup, HandoffTrail, AgentHealth, RunHistory, AgentTree, AgentNetwork |
-| Scheduling, routing & evals | WorkerPool, ScheduledRuns, ParallelAttempts, PlanActualTimeline, InferenceTrace, BranchHistory, EvalLoop, RootCauseTree, ModelRouter, GuardrailFunnel, DecisionMatrix |
+| Scheduling, routing & evals | WorkerPool, FanOutGrid, ScheduledRuns, ParallelAttempts, PlanActualTimeline, InferenceTrace, BranchHistory, EvalLoop, RootCauseTree, ModelRouter, GuardrailFunnel, DecisionMatrix |
 | Review | DecisionCard, PermissionRequest, AutonomyControl, HelpRequest, ContextUsage, MemoryPanel |
 | Chat & authoring | ChatComposer, ModelPicker, SourcedAnswer, CodeBlock, ThinkingIndicator, ReasoningSummary, MessageActions, ResponseStream, CommentThread, InlineDiff, PromptLibrary, EmailComposer, WritingAssistant, VoiceSession |
-| Data & observability | StatCard, TrendChart, UsageMeter, DataTable, KpiChart, BreakdownChart, MeteringChart, TokenForecast, ExperimentCard, EventCalendar, ModelFit, ContextCompaction, RepoMap, AgentTimeSplit, LatencyRange, TokenBudget, ToolActivity |
+| Data & observability | StatCard, TrendChart, UsageMeter, DataTable, KpiChart, BreakdownChart, ModelUsage, MeteringChart, TokenForecast, ExperimentCard, EventCalendar, ModelFit, ContextCompaction, RepoMap, AgentTimeSplit, LatencyRange, TokenBudget, ToolActivity |
 | Traces | TraceWaterfall, FlameGraph, FlowEditor |
 | Effects | ContentSwap, GradientBackdrop, GradientText |
 
