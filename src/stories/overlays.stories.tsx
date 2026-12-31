@@ -5,10 +5,12 @@ import { Row } from "./frame.js";
 export default { title: "Overlays" };
 
 export const Tooltips = () => (
-  <Row>
-    <Tooltip content="Runs against live data"><Button>Run now</Button></Tooltip>
-    <Tooltip content="Nothing is saved" side="bottom"><Button>Dry run</Button></Tooltip>
-  </Row>
+  <div style={{ paddingTop: 32 }}>
+    <Row>
+      <Tooltip content="Runs against live data"><Button>Run now</Button></Tooltip>
+      <Tooltip content="Nothing is saved" side="bottom"><Button>Dry run</Button></Tooltip>
+    </Row>
+  </div>
 );
 Tooltips.storyName = "Tooltip";
 

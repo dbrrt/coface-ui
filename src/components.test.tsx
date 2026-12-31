@@ -5,8 +5,8 @@ import { useState, type ComponentType } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ActivityLog, AgentFindings, AgentGroup, AgentHealth, AgentInbox, AgentLanes, AgentMonitor, AgentNetwork, AgentPlan, AgentTree, AlertDialog, ApprovalCard, Avatar, AwayRecap, Button, ChangeLedger, Checkbox, ContentSwap, Dialog, DropdownMenu, formatDuration, HandoffTrail, IncidentCard, Pagination, RunHistory,
-  SegmentedControl, Select, SequenceDiagram, SteeringInput, Switch, TaskCard, TaskColumn, TextArea, TextField, ToolCallCard, WorkQueue, type ActivityEvent, type PlanStep,
+  ActivityLog, AgentFindings, AgentGroup, AgentHealth, AgentInbox, AgentLanes, AgentMonitor, AgentNetwork, AgentPlan, AgentTree, AlertDialog, ApprovalCard, Avatar, AwayRecap, Button, ChangeLedger, Checkbox, ContentSwap, Dialog, DialogClose, DropdownMenu, formatDuration, HandoffTrail, HoverCard, IconButton, IncidentCard, Pagination, Popover, RunHistory,
+  SegmentedControl, Select, SequenceDiagram, SteeringInput, Switch, TaskCard, TaskColumn, TextArea, TextField, ToolCallCard, Tooltip, TooltipProvider, WorkQueue, type ActivityEvent, type PlanStep,
 } from "./index.js";
 import { pageWindow } from "./components/navigation.js";
 import { mergeSlots, successRate } from "./lib/health.js";
@@ -118,6 +118,73 @@ describe("overlays", () => {
     render(<DropdownMenu trigger={<Button>More</Button>} items={[{ label: "Export", onSelect }]} />);
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("opens a tooltip on hover without waiting 600ms, both with and without TooltipProvider", async () => {
+    const { unmount } = render(<Tooltip content="Standalone hint"><Button>Solo</Button></Tooltip>);
+    await userEvent.hover(screen.getByRole("button", { name: "Solo" }));
+    expect(await screen.findByText("Standalone hint", {}, { timeout: 450 })).toBeInTheDocument();
+    await userEvent.unhover(screen.getByRole("button", { name: "Solo" }));
+    await waitFor(() => expect(screen.queryByText("Standalone hint")).toBeNull());
+    unmount();
+
+    render(
+      <TooltipProvider>
+        <Tooltip content="Provider hint"><Button>Grouped</Button></Tooltip>
+      </TooltipProvider>,
+    );
+    await userEvent.hover(screen.getByRole("button", { name: "Grouped" }));
+    expect(await screen.findByText("Provider hint", {}, { timeout: 450 })).toBeInTheDocument();
+  });
+
+  it("opens a hover card on hover", async () => {
+    render(<HoverCard href="#mira" label="Mira Kovac"><strong>Operations</strong></HoverCard>);
+    await userEvent.hover(screen.getByRole("link", { name: "Mira Kovac" }));
+    expect(await screen.findByText("Operations", {}, { timeout: 500 })).toBeInTheDocument();
+  });
+
+  it("opens a popover and closes it on Escape", async () => {
+    render(<Popover trigger={<Button>Usage</Button>} title="Usage this week">62% used</Popover>);
+    await userEvent.click(screen.getByRole("button", { name: "Usage" }));
+    expect(await screen.findByText("Usage this week")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Usage this week")).toBeNull());
+  });
+
+  it("forwards trigger props through Tooltip and IconButton when composed with overlays", async () => {
+    const onSelect = vi.fn();
+    render(
+      <TooltipProvider>
+        <Popover trigger={<Tooltip content="View usage"><Button>Usage</Button></Tooltip>} title="Usage details">
+          Body
+        </Popover>
+        <Dialog
+          trigger={<Tooltip content="Edit name"><Button>Rename</Button></Tooltip>}
+          title="Rename dialog"
+          footer={<Tooltip content="Dismiss"><DialogClose><Button>Cancel</Button></DialogClose></Tooltip>}
+        >
+          Fields
+        </Dialog>
+        <DropdownMenu
+          trigger={<IconButton label="More actions" icon={<span aria-hidden="true">…</span>} />}
+          items={[{ label: "Archive", onSelect }]}
+        />
+      </TooltipProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Usage" }));
+    expect(await screen.findByText("Usage details")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Usage details")).toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(await screen.findByRole("dialog", { name: "Rename dialog" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
 });

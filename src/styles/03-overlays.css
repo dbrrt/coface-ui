@@ -1,4 +1,5 @@
 .cf-positioner { z-index: var(--cf-z); }
+.cf-tooltip-positioner { z-index: calc(var(--cf-z) + 30); }
 .cf-popup {
   border: 0; border-radius: calc(var(--cf-radius) + 2px); background: var(--cf-raised); color: var(--cf-ink);
   box-shadow: var(--cf-shadow-popup); font: var(--cf-text)/1.5 var(--cf-font); outline: 0;

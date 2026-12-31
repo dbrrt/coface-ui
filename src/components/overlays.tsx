@@ -5,7 +5,7 @@ import { Menu } from "@base-ui/react/menu";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { PreviewCard } from "@base-ui/react/preview-card";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import type { ReactElement, ReactNode } from "react";
+import { createContext, useContext, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { CheckIcon, ChevronRightIcon, CloseIcon } from "../lib/icons.js";
 
@@ -18,23 +18,48 @@ interface OpenProps {
   onOpenChange?: (open: boolean) => void;
 }
 
+const DEFAULT_TOOLTIP_DELAY = 150;
+const DEFAULT_HOVER_CARD_DELAY = 200;
+const HasTooltipProvider = createContext(false);
+
+export type TooltipProviderProps = ComponentProps<typeof BaseTooltip.Provider>;
+
 /** Shares the hover delay, so neighbouring tooltips open at once after the first. */
-export const TooltipProvider = BaseTooltip.Provider;
+export function TooltipProvider({ delay = DEFAULT_TOOLTIP_DELAY, ...props }: TooltipProviderProps) {
+  return (
+    <HasTooltipProvider.Provider value={true}>
+      <BaseTooltip.Provider delay={delay} {...props} />
+    </HasTooltipProvider.Provider>
+  );
+}
 
 export interface TooltipProps extends OpenProps {
   content: ReactNode;
   side?: Side;
+  /** Hover delay in milliseconds before opening. Inherits from `TooltipProvider` when inside one. */
+  delay?: number;
   /** One element that can take focus. */
   children: ReactElement;
 }
 
 /** A visual label. The trigger still needs an accessible name of its own. */
-export function Tooltip({ content, side = "top", children, onOpenChange, ...open }: TooltipProps) {
+export function Tooltip({
+  content,
+  side = "top",
+  delay,
+  children,
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...triggerProps
+}: TooltipProps) {
+  const hasProvider = useContext(HasTooltipProvider);
+  const effectiveDelay = delay ?? (hasProvider ? undefined : DEFAULT_TOOLTIP_DELAY);
   return (
-    <BaseTooltip.Root {...open} onOpenChange={(next) => onOpenChange?.(next)}>
-      <BaseTooltip.Trigger render={children} />
+    <BaseTooltip.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
+      <BaseTooltip.Trigger {...triggerProps} delay={effectiveDelay} render={children} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner className="cf-positioner" side={side} sideOffset={6}>
+        <BaseTooltip.Positioner className="cf-positioner cf-tooltip-positioner" side={side} sideOffset={6} collisionPadding={8}>
           <BaseTooltip.Popup className="cf-tooltip">{content}</BaseTooltip.Popup>
         </BaseTooltip.Positioner>
       </BaseTooltip.Portal>
@@ -79,16 +104,18 @@ export interface HoverCardProps extends OpenProps {
   /** The link text. */
   label: ReactNode;
   side?: Side;
+  /** Hover delay in milliseconds before opening. */
+  delay?: number;
   children: ReactNode;
 }
 
 /** A link with a preview. Keep essential content on the linked page: touch users never see the preview. */
-export function HoverCard({ href, label, side = "bottom", children, onOpenChange, ...open }: HoverCardProps) {
+export function HoverCard({ href, label, side = "bottom", delay = DEFAULT_HOVER_CARD_DELAY, children, onOpenChange, ...open }: HoverCardProps) {
   return (
     <PreviewCard.Root {...open} onOpenChange={(next) => onOpenChange?.(next)}>
-      <PreviewCard.Trigger href={href} className="cf-link">{label}</PreviewCard.Trigger>
+      <PreviewCard.Trigger href={href} delay={delay} className="cf-link">{label}</PreviewCard.Trigger>
       <PreviewCard.Portal>
-        <PreviewCard.Positioner className="cf-positioner" side={side} sideOffset={6}>
+        <PreviewCard.Positioner className="cf-positioner" side={side} sideOffset={6} collisionPadding={8}>
           <PreviewCard.Popup className="cf-popup cf-popover">{children}</PreviewCard.Popup>
         </PreviewCard.Positioner>
       </PreviewCard.Portal>
@@ -131,8 +158,8 @@ export function Dialog({ trigger, title, description, footer, size = "md", child
 }
 
 /** Closes the surrounding dialog when its child is pressed. */
-export function DialogClose({ children }: { children: ReactElement }) {
-  return <BaseDialog.Close render={children} />;
+export function DialogClose({ children, ...props }: { children: ReactElement }) {
+  return <BaseDialog.Close {...props} render={children} />;
 }
 
 export interface AlertDialogProps extends OpenProps {
