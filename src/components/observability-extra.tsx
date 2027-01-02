@@ -1,11 +1,53 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
-import { useControlled } from "../lib/hooks.js";
+import { useControlled, useRolling } from "../lib/hooks.js";
+import { PixelMark } from "../lib/mark.js";
 import { formatDuration, type Tone } from "../lib/run.js";
 import { niceMax } from "../lib/series.js";
 import { Button } from "./actions.js";
 import { Badge } from "./status.js";
+
+const OBS_CATEGORICAL = [
+  "light-dark(#0b63c4, #70b8ff)", // Blue
+  "light-dark(#7c3aed, #b794f4)", // Purple
+  "light-dark(#db2777, #f472b6)", // Pink
+  "light-dark(#0d9488, #4fd1c5)", // Teal/Cyan
+  "light-dark(#d97706, #fbbf24)", // Amber
+  "light-dark(#17713f, #5fc88a)", // Emerald
+  "light-dark(#4f46e5, #818cf8)", // Indigo
+  "light-dark(#71717a, #a1a1aa)", // Slate
+];
+
+function RollingHeroValue({ target, format }: { target: number; format: (n: number) => string }) {
+  const map = useMemo(() => new Map([["v", target]]), [target]);
+  const shown = useRolling(map);
+  const current = shown.get("v") ?? target;
+  const finalText = format(target);
+  return (
+    <span className="cf-obs-count">
+      <span aria-hidden="true">{finalText}</span>
+      <span aria-hidden="true">{format(Math.round(current))}</span>
+      <span className="cf-sr-only">{finalText}</span>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* ContextCompaction                                                  */
+/* ------------------------------------------------------------------ */
+
+export type ContextEntryKind = "system" | "tools" | "user" | "assistant" | "tool" | "file" | "summary";
+
+export interface ContextEntry {
+  id: string;
+  kind: ContextEntryKind;
+  label: string;
+  tokens: number;
+  detail?: string;
+  replacedCount?: number;
+  savedTokens?: number;
+}
 
 export interface CompactionTurn {
   turn: number;
@@ -16,31 +58,260 @@ export interface CompactionTurn {
 
 export interface ContextCompactionProps {
   title?: string;
-  limit: number;
-  turns: CompactionTurn[];
+  limit?: number;
+  /** Automatic compaction threshold fraction (0..1, default 0.8). */
+  threshold?: number;
+  model?: string;
+  /** Live context window entries (segmented bar + entry list mode). */
+  entries?: ContextEntry[];
+  /** Turn-by-turn token history (sawtooth turn chart mode). */
+  turns?: CompactionTurn[];
+  onCompact?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Turn-by-turn context window growth with compaction drop markers. */
-export function ContextCompaction({ title = "Context compaction", limit, turns, headingLevel = 3, className }: ContextCompactionProps) {
+const CONTEXT_KIND_COLOR: Record<ContextEntryKind, string> = {
+  system: "light-dark(#475569, #94a3b8)",
+  tools: "light-dark(#7c3aed, #b794f4)",
+  user: "light-dark(#0284c7, #38bdf8)",
+  assistant: "var(--cf-accent)",
+  tool: "light-dark(#0d9488, #4fd1c5)",
+  file: "light-dark(#d97706, #fbbf24)",
+  summary: "var(--cf-success)",
+};
+
+const CONTEXT_KIND_LABEL: Record<ContextEntryKind, string> = {
+  system: "System",
+  tools: "Tools",
+  user: "User",
+  assistant: "Assistant",
+  tool: "Tool result",
+  file: "File",
+  summary: "Summary",
+};
+
+/** Context window usage & compaction card supporting segmented entry breakdown or turn-by-turn growth. */
+export function ContextCompaction({
+  title = "Context compaction",
+  limit = 128_000,
+  threshold = 0.8,
+  model,
+  entries,
+  turns,
+  onCompact,
+  headingLevel = 3,
+  className,
+}: ContextCompactionProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const max = Math.max(limit, ...turns.map((t) => t.tokens));
+
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [focusIdx, setFocusIdx] = useState(0);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+
+  if (entries && entries.length > 0) {
+    const usedTokens = entries.reduce((sum, e) => sum + e.tokens, 0);
+    const totalSaved = entries.reduce((sum, e) => sum + (e.savedTokens ?? 0), 0);
+    const overThreshold = usedTokens >= limit * threshold;
+    const activeId = pinnedId ?? hoverId;
+    const inspectedEntry = entries.find((e) => e.id === (pinnedId ?? hoverId));
+    const presentKinds = Array.from(new Set(entries.map((e) => e.kind)));
+
+    const handleListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = Math.min(entries.length - 1, focusIdx + 1);
+        setFocusIdx(next);
+        setHoverId(entries[next]?.id ?? null);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const next = Math.max(0, focusIdx - 1);
+        setFocusIdx(next);
+        setHoverId(entries[next]?.id ?? null);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setFocusIdx(0);
+        setHoverId(entries[0]?.id ?? null);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        const last = entries.length - 1;
+        setFocusIdx(last);
+        setHoverId(entries[last]?.id ?? null);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const target = entries[focusIdx];
+        if (target) setPinnedId((cur) => (cur === target.id ? null : target.id));
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setPinnedId(null);
+        setHoverId(null);
+      }
+    };
+
+    return (
+      <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
+        <header className="cf-card-head">
+          <div className="cf-obs-head-left">
+            <Heading id={titleId} className="cf-card-title">{title}</Heading>
+            {model && <Badge tone="neutral">{model}</Badge>}
+          </div>
+          <div className="cf-int-head">
+            <span className="cf-time">Limit {limit.toLocaleString()} tok</span>
+            {onCompact && (
+              <Button size="sm" variant="secondary" onClick={onCompact}>Compact now</Button>
+            )}
+          </div>
+        </header>
+
+        <div className="cf-card-body">
+          <div className="cf-obs-hero">
+            <div className="cf-obs-hero-main">
+              <span style={{ color: overThreshold ? "var(--cf-warning)" : undefined }}>
+                <RollingHeroValue target={usedTokens} format={(n) => `${n.toLocaleString()} tok`} />
+              </span>
+              <span className="cf-muted">
+                ({Math.round((usedTokens / Math.max(1, limit)) * 100)}% of window)
+              </span>
+            </div>
+            {totalSaved > 0 && (
+              <Badge tone="success">Saved {totalSaved.toLocaleString()} tok</Badge>
+            )}
+          </div>
+
+          <div className="cf-ccomp-bar-wrap">
+            <div
+              className="cf-ccomp-bar"
+              role="img"
+              aria-label={`Context usage: ${usedTokens.toLocaleString()} of ${limit.toLocaleString()} tokens`}
+            >
+              {entries.map((entry) => {
+                const widthPct = Math.max(0.8, (entry.tokens / Math.max(limit, usedTokens, 1)) * 100);
+                const dimmed = activeId !== null && activeId !== entry.id;
+                return (
+                  <span
+                    key={entry.id}
+                    className="cf-ccomp-slice"
+                    data-dim={dimmed || undefined}
+                    style={
+                      {
+                        width: `${widthPct}%`,
+                        "--cf-slice-color": CONTEXT_KIND_COLOR[entry.kind],
+                      } as CSSProperties
+                    }
+                    onMouseEnter={() => setHoverId(entry.id)}
+                    onMouseLeave={() => setHoverId(null)}
+                  />
+                );
+              })}
+            </div>
+            <span
+              className="cf-ccomp-threshold"
+              style={{ insetInlineStart: `${Math.round(threshold * 100)}%` }}
+              title={`Auto-compact at ${Math.round(threshold * 100)}%`}
+              aria-hidden="true"
+            />
+          </div>
+
+          <ul
+            className="cf-ccomp-list"
+            tabIndex={0}
+            aria-label="Context entries"
+            onKeyDown={handleListKeyDown}
+            onBlur={() => setHoverId(null)}
+          >
+            {entries.map((entry, idx) => {
+              const isActive = activeId === entry.id;
+              const dimmed = activeId !== null && !isActive;
+              return (
+                <li
+                  key={entry.id}
+                  className="cf-ccomp-row"
+                  data-kind={entry.kind}
+                  data-active={isActive || undefined}
+                  data-dim={dimmed || undefined}
+                  onMouseEnter={() => {
+                    setFocusIdx(idx);
+                    setHoverId(entry.id);
+                  }}
+                  onMouseLeave={() => setHoverId(null)}
+                  onClick={() => {
+                    setFocusIdx(idx);
+                    setPinnedId((cur) => (cur === entry.id ? null : entry.id));
+                  }}
+                >
+                  <span
+                    className="cf-ccomp-dot"
+                    style={{ "--cf-slice-color": CONTEXT_KIND_COLOR[entry.kind] } as CSSProperties}
+                    aria-hidden="true"
+                  />
+                  <span className="cf-island-step-label">{entry.label}</span>
+                  <span className="cf-muted" style={{ fontSize: "var(--cf-text-sm)" }}>
+                    {CONTEXT_KIND_LABEL[entry.kind]}
+                  </span>
+                  <span className="cf-time">{entry.tokens.toLocaleString()}</span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {inspectedEntry && (
+            <div className="cf-ccomp-detail">
+              <span>
+                <strong>{inspectedEntry.label}</strong>
+                {" · "}
+                {inspectedEntry.tokens.toLocaleString()} tok
+                {inspectedEntry.replacedCount ? ` · Replaced ${inspectedEntry.replacedCount} older entries` : ""}
+                {inspectedEntry.savedTokens ? ` · Saved ${inspectedEntry.savedTokens.toLocaleString()} tok` : ""}
+                {inspectedEntry.detail ? ` — ${inspectedEntry.detail}` : ""}
+              </span>
+              {pinnedId && (
+                <Button size="sm" variant="ghost" onClick={() => setPinnedId(null)}>Close</Button>
+              )}
+            </div>
+          )}
+
+          <ul className="cf-ccomp-legend" aria-hidden="true">
+            {presentKinds.map((k) => (
+              <li key={k}>
+                <span className="cf-ccomp-dot" style={{ "--cf-slice-color": CONTEXT_KIND_COLOR[k] } as CSSProperties} />
+                <span>{CONTEXT_KIND_LABEL[k]}</span>
+              </li>
+            ))}
+          </ul>
+
+          {totalSaved > 0 && (
+            <span role="status" className="cf-sr-only">
+              Compaction reclaimed {totalSaved.toLocaleString()} tokens
+            </span>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const turnList = turns ?? [];
+  const max = Math.max(limit, ...turnList.map((t) => t.tokens), 1);
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">Limit {limit.toLocaleString()} tok</span>
+        <div className="cf-obs-head-left">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          {model && <Badge tone="neutral">{model}</Badge>}
+        </div>
+        <div className="cf-int-head">
+          <span className="cf-time">Limit {limit.toLocaleString()} tok</span>
+          {onCompact && <Button size="sm" variant="secondary" onClick={onCompact}>Compact now</Button>}
+        </div>
       </header>
       <div className="cf-card-body">
-        <div className="cf-meter-bars" role="img" aria-label={`${title}, ${turns.length} turns`}>
-          {turns.map((t) => (
+        <div className="cf-meter-bars" role="img" aria-label={`${title}, ${turnList.length} turns`}>
+          {turnList.map((t) => (
             <div key={t.turn} className="cf-meter-col">
               <div className="cf-meter-stack" style={{ height: `${Math.round((t.tokens / max) * 100)}%` }}>
                 <span
-                  data-tone={t.compacted ? "success" : t.tokens > limit * 0.85 ? "warning" : "accent"}
+                  data-tone={t.compacted ? "success" : t.tokens > limit * threshold ? "warning" : "accent"}
                   style={{ height: "100%" }}
                   title={`Turn ${t.turn}: ${t.tokens.toLocaleString()} tok${t.compacted ? " (compacted)" : ""}`}
                 />
@@ -49,12 +320,28 @@ export function ContextCompaction({ title = "Context compaction", limit, turns, 
             </div>
           ))}
         </div>
-        {turns.some((t) => t.compacted) && (
+        {turnList.some((t) => t.compacted) && (
           <p className="cf-muted" style={{ marginTop: 8 }}>* Summarised older messages to stay within context window.</p>
         )}
       </div>
     </section>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* RepoMap                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface RepoFile {
+  path: string;
+  lines: number;
+  agent?: string;
+  agentColor?: string;
+  status?: "editing" | "reading" | "idle";
+  added?: number;
+  removed?: number;
+  /** Multiple agents editing the same file triggers a conflict highlight. */
+  conflictAgents?: string[];
 }
 
 export interface RepoArea {
@@ -66,33 +353,262 @@ export interface RepoArea {
 
 export interface RepoMapProps {
   title?: string;
-  areas: RepoArea[];
+  /** File-level treemap mode. */
+  files?: RepoFile[];
+  agents?: { id?: string; name: string; color?: string }[];
+  selectedAgent?: string | null;
+  defaultSelectedAgent?: string | null;
+  onSelectAgent?: (agent: string | null) => void;
+  onSelectFile?: (file: RepoFile) => void;
+  /** Area-level bar mode. */
+  areas?: RepoArea[];
   onSelectArea?: (area: RepoArea) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Proportional codebase area map highlighting active agents and recent edit counts. */
-export function RepoMap({ title = "Repository map", areas, onSelectArea, headingLevel = 3, className }: RepoMapProps) {
+function folderPrefix(filePath: string): string {
+  const parts = filePath.split("/").filter(Boolean);
+  if (parts.length <= 1) return "/";
+  return parts.slice(0, Math.min(2, parts.length - 1)).join("/");
+}
+
+function baseFileName(filePath: string): string {
+  const parts = filePath.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? filePath;
+}
+
+/** Proportional codebase treemap (or area summary) highlighting active agents, live edits, and file conflicts. */
+export function RepoMap({
+  title = "Repository map",
+  files,
+  agents,
+  selectedAgent,
+  defaultSelectedAgent = null,
+  onSelectAgent,
+  onSelectFile,
+  areas,
+  onSelectArea,
+  headingLevel = 3,
+  className,
+}: RepoMapProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const maxFiles = Math.max(1, ...areas.map((a) => a.files));
+
+  const [activeAgent, setActiveAgent] = useControlled<string | null>(selectedAgent, defaultSelectedAgent, onSelectAgent);
+  const [focusIdx, setFocusIdx] = useState<number>(-1);
+
+  const discoveredAgents = useMemo(() => {
+    if (!files || files.length === 0) return [];
+    const map = new Map<string, string>();
+    (agents ?? []).forEach((a, i) => map.set(a.name, a.color ?? OBS_CATEGORICAL[i % OBS_CATEGORICAL.length]!));
+    files.forEach((f) => {
+      if (f.agent && !map.has(f.agent)) {
+        map.set(f.agent, f.agentColor ?? OBS_CATEGORICAL[map.size % OBS_CATEGORICAL.length]!);
+      }
+      (f.conflictAgents ?? []).forEach((ca) => {
+        if (!map.has(ca)) map.set(ca, OBS_CATEGORICAL[map.size % OBS_CATEGORICAL.length]!);
+      });
+    });
+    return Array.from(map.entries()).map(([name, color]) => ({ name, color }));
+  }, [agents, files]);
+
+  const grouped = useMemo(() => {
+    if (!files || files.length === 0) return [];
+    const folders = new Map<string, { file: RepoFile; flatIdx: number }[]>();
+    files.forEach((file, flatIdx) => {
+      const key = folderPrefix(file.path);
+      const bucket = folders.get(key) ?? [];
+      bucket.push({ file, flatIdx });
+      folders.set(key, bucket);
+    });
+    return Array.from(folders.entries());
+  }, [files]);
+
+  if (files && files.length > 0) {
+    const colorOf = (name?: string) => discoveredAgents.find((a) => a.name === name)?.color ?? "var(--cf-accent)";
+
+    const conflictCount = files.filter((f) => (f.conflictAgents?.length ?? 0) > 1).length;
+    const focusedFile = focusIdx >= 0 ? files[focusIdx] : undefined;
+
+    const handleMapKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setFocusIdx((i) => (i < 0 ? 0 : Math.min(files.length - 1, i + 1)));
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setFocusIdx((i) => (i <= 0 ? 0 : i - 1));
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setFocusIdx(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setFocusIdx(files.length - 1);
+      } else if ((e.key === "Enter" || e.key === " ") && focusedFile) {
+        e.preventDefault();
+        onSelectFile?.(focusedFile);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (focusIdx >= 0) setFocusIdx(-1);
+        else if (activeAgent) setActiveAgent(null);
+      }
+    };
+
+    return (
+      <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
+        <header className="cf-card-head">
+          <div className="cf-obs-head-left">
+            <Heading id={titleId} className="cf-card-title">{title}</Heading>
+            {conflictCount > 0 && (
+              <Badge tone="warning">{conflictCount} {conflictCount === 1 ? "conflict" : "conflicts"}</Badge>
+            )}
+          </div>
+          <span className="cf-time">
+            {files.length} files · {files.reduce((s, f) => s + f.lines, 0).toLocaleString()} lines
+          </span>
+        </header>
+
+        <div className="cf-card-body">
+          {discoveredAgents.length > 0 && (
+            <div className="cf-rmap-agents" role="group" aria-label="Filter by agent">
+              {discoveredAgents.map((ag) => {
+                const pressed = activeAgent === ag.name;
+                return (
+                  <button
+                    key={ag.name}
+                    type="button"
+                    className="cf-rmap-agent-pill"
+                    aria-pressed={pressed}
+                    style={{ "--cf-agent-color": ag.color } as CSSProperties}
+                    onClick={() => setActiveAgent(pressed ? null : ag.name)}
+                  >
+                    <PixelMark seed={ag.name} working size={13} color={ag.color} />
+                    <span>{ag.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div
+            className="cf-rmap-treemap"
+            tabIndex={0}
+            role="group"
+            aria-label={`${title} treemap, ${files.length} files`}
+            onKeyDown={handleMapKeyDown}
+          >
+            {grouped.map(([folder, entries]) => (
+              <div key={folder} className="cf-rmap-folder">
+                <span className="cf-rmap-folder-name">{folder}</span>
+                <div className="cf-rmap-tiles">
+                  {entries.map(({ file, flatIdx }) => {
+                    const isConflict = (file.conflictAgents?.length ?? 0) > 1;
+                    const primaryAgent = file.agent ?? file.conflictAgents?.[0];
+                    const tileColor = file.agentColor ?? colorOf(primaryAgent);
+                    const st = file.status ?? (primaryAgent ? "editing" : "idle");
+                    const involved = primaryAgent === activeAgent || Boolean(activeAgent && file.conflictAgents?.includes(activeAgent));
+                    const dimmed = activeAgent !== null && !involved;
+
+                    return (
+                      <div
+                        key={file.path}
+                        className="cf-rmap-tile"
+                        data-status={st}
+                        data-conflict={isConflict || undefined}
+                        data-dim={dimmed || undefined}
+                        data-focused={focusIdx === flatIdx || undefined}
+                        style={
+                          {
+                            flexGrow: Math.max(1, Math.round(file.lines / 20)),
+                            "--cf-tile-color": tileColor,
+                          } as CSSProperties
+                        }
+                        onMouseEnter={() => setFocusIdx(flatIdx)}
+                        onClick={() => {
+                          setFocusIdx(flatIdx);
+                          onSelectFile?.(file);
+                        }}
+                      >
+                        <div className="cf-rmap-tile-head">
+                          <span className="cf-rmap-tile-name">{baseFileName(file.path)}</span>
+                          {primaryAgent && (
+                            <PixelMark
+                              seed={primaryAgent}
+                              working={st === "editing"}
+                              size={13}
+                              color={isConflict ? "var(--cf-pro-amber)" : tileColor}
+                            />
+                          )}
+                        </div>
+                        <div className="cf-rmap-tile-diff">
+                          {(file.added !== undefined || file.removed !== undefined) ? (
+                            <>
+                              {file.added !== undefined && <span className="cf-rmap-add">+{file.added}</span>}
+                              {file.removed !== undefined && <span className="cf-rmap-del">-{file.removed}</span>}
+                            </>
+                          ) : (
+                            <span className="cf-muted">{file.lines}L</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {focusedFile && (
+            <div className="cf-rmap-inspector">
+              <span>
+                <strong className="cf-mono">{focusedFile.path}</strong>
+                {" · "}
+                {focusedFile.lines.toLocaleString()} lines
+                {(focusedFile.conflictAgents?.length ?? 0) > 1
+                  ? ` · Conflict between ${focusedFile.conflictAgents!.join(" & ")}`
+                  : focusedFile.agent
+                    ? ` · ${focusedFile.status === "reading" ? "Read by" : "Edited by"} ${focusedFile.agent}`
+                    : ""}
+              </span>
+              {(focusedFile.added !== undefined || focusedFile.removed !== undefined) && (
+                <span className="cf-rmap-tile-diff">
+                  {focusedFile.added !== undefined && <span className="cf-rmap-add">+{focusedFile.added}</span>}
+                  {focusedFile.removed !== undefined && <span className="cf-rmap-del">-{focusedFile.removed}</span>}
+                </span>
+              )}
+            </div>
+          )}
+
+          <span role="status" className="cf-sr-only">
+            {activeAgent ? `Filtering repository map by ${activeAgent}` : `${files.length} files in repository map`}
+          </span>
+        </div>
+      </section>
+    );
+  }
+
+  const areaList = areas ?? [];
+  const maxFiles = Math.max(1, ...areaList.map((a) => a.files));
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">{areas.reduce((s, a) => s + a.files, 0)} files</span>
+        <span className="cf-time">{areaList.reduce((s, a) => s + a.files, 0)} files</span>
       </header>
       <ul className="cf-rows" aria-labelledby={titleId}>
-        {areas.map((area) => (
+        {areaList.map((area) => (
           <li key={area.path} className="cf-sched-row">
             <span className="cf-fold-text">
               <span className="cf-int-head">
                 {onSelectArea ? (
                   <button type="button" className="cf-inline-link cf-mono" onClick={() => onSelectArea(area)}>{area.path}</button>
                 ) : <strong className="cf-mono">{area.path}</strong>}
-                {area.activeAgent && <Badge tone="accent" dot>{area.activeAgent}</Badge>}
+                {area.activeAgent && (
+                  <Badge tone="accent" icon={<PixelMark seed={area.activeAgent} working size={12} />}>
+                    {area.activeAgent}
+                  </Badge>
+                )}
               </span>
               <span className="cf-muted">{area.files} files · {area.recentEdits} edits</span>
             </span>
@@ -106,123 +622,594 @@ export function RepoMap({ title = "Repository map", areas, onSelectArea, heading
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* AgentTimeSplit                                                     */
+/* ------------------------------------------------------------------ */
+
+export interface TimeSlice {
+  id?: string;
+  label: string;
+  ms: number;
+  color?: string;
+  live?: boolean;
+}
+
 export interface AgentTimeSplitProps {
   title?: string;
-  workingMs: number;
-  toolMs: number;
-  waitingMs: number;
-  idleMs: number;
+  /** Flexible slice list. Overrides `workingMs`/`toolMs`/`waitingMs`/`idleMs` when supplied. */
+  slices?: TimeSlice[];
+  workingMs?: number;
+  toolMs?: number;
+  waitingMs?: number;
+  idleMs?: number;
+  /** Number of thin ticks in the strip (12..160, default 60). */
+  tickCount?: number;
+  /** Pulse the active working tick while live. */
+  live?: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Proportional split of agent wall-clock time across working, tool calls, human wait, and idle. */
-export function AgentTimeSplit({ title = "Time split", workingMs, toolMs, waitingMs, idleMs, headingLevel = 3, className }: AgentTimeSplitProps) {
+const TIME_SPLIT_COLORS = [
+  "light-dark(#0b63c4, #70b8ff)", // Working: Blue
+  "light-dark(#7c3aed, #b794f4)", // Tools: Purple
+  "light-dark(#db2777, #f472b6)", // Waiting / Review: Pink
+  "light-dark(#d97706, #fbbf24)", // Extra / Queued: Amber
+  "light-dark(#71717a, #a1a1aa)", // Idle: Slate
+];
+
+function allocateCounts(values: number[], targetTotal: number): number[] {
+  const sum = values.reduce((a, b) => a + Math.max(0, b), 0);
+  if (sum <= 0) return values.map((_, i) => (i === 0 ? targetTotal : 0));
+  const raw = values.map((v) => (Math.max(0, v) / sum) * targetTotal);
+  const floors = raw.map((r) => Math.floor(r));
+  let rem = targetTotal - floors.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => ({ i, frac: r - floors[i]! })).sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < order.length && rem > 0; k++, rem--) {
+    floors[order[k]!.i]! += 1;
+  }
+  return floors;
+}
+
+/** Proportional split of agent wall-clock time across 60 thin ticks with rolling total and focus-dim isolation. */
+export function AgentTimeSplit({
+  title = "Time split",
+  slices,
+  workingMs = 0,
+  toolMs = 0,
+  waitingMs = 0,
+  idleMs = 0,
+  tickCount = 60,
+  live = false,
+  actionLabel = "Open",
+  onAction,
+  headingLevel = 3,
+  className,
+}: AgentTimeSplitProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const parts: { label: string; ms: number; tone: Tone }[] = [
-    { label: "Working", ms: workingMs, tone: "accent" },
-    { label: "Tools", ms: toolMs, tone: "success" },
-    { label: "Waiting", ms: waitingMs, tone: "warning" },
-    { label: "Idle", ms: idleMs, tone: "neutral" },
-  ];
-  const total = parts.reduce((s, p) => s + p.ms, 0) || 1;
+  const [pinnedPart, setPinnedPart] = useState<string | null>(null);
+  const [hoverPart, setHoverPart] = useState<string | null>(null);
+  const activePart = pinnedPart ?? hoverPart;
+
+  const normalizedSlices = useMemo(() => {
+    const raw: TimeSlice[] =
+      slices && slices.length > 0
+        ? slices
+        : [
+            { id: "working", label: "Working", ms: workingMs, color: TIME_SPLIT_COLORS[0], live },
+            { id: "tools", label: "Tools", ms: toolMs, color: TIME_SPLIT_COLORS[1] },
+            { id: "waiting", label: "Waiting", ms: waitingMs, color: TIME_SPLIT_COLORS[2] },
+            { id: "idle", label: "Idle", ms: idleMs, color: TIME_SPLIT_COLORS[4] },
+          ];
+    return raw.map((s, idx) => ({
+      id: s.id ?? s.label,
+      label: s.label,
+      ms: Math.max(0, s.ms),
+      color: s.color ?? TIME_SPLIT_COLORS[Math.min(idx, TIME_SPLIT_COLORS.length - 1)]!,
+      live: s.live ?? (live && idx === 0),
+    }));
+  }, [slices, workingMs, toolMs, waitingMs, idleMs, live]);
+
+  const total = normalizedSlices.reduce((s, p) => s + p.ms, 0);
+  const clampedTicks = Math.max(12, Math.min(160, Math.round(tickCount)));
+  const tickShares = useMemo(
+    () => allocateCounts(normalizedSlices.map((p) => p.ms), clampedTicks),
+    [normalizedSlices, clampedTicks],
+  );
+  const pctShares = useMemo(
+    () => (total > 0 ? allocateCounts(normalizedSlices.map((p) => p.ms), 100) : normalizedSlices.map(() => 0)),
+    [normalizedSlices, total],
+  );
+
+  const ticks: { key: string; partId: string; color: string; isLiveTip: boolean }[] = [];
+  normalizedSlices.forEach((part, pIdx) => {
+    const count = tickShares[pIdx] ?? 0;
+    for (let i = 0; i < count; i++) {
+      ticks.push({
+        key: `${part.id}-${i}`,
+        partId: part.id,
+        color: part.color,
+        isLiveTip: Boolean(part.live && i === count - 1),
+      });
+    }
+  });
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">{formatDuration(total)}</span>
+        <div className="cf-obs-head-left">
+          <span className="cf-obs-glyph" style={{ "--cf-glyph-color": "var(--cf-pro-purple)" } as CSSProperties} aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <circle cx="8" cy="9" r="5" />
+              <path d="M6.5 2h3M8 6.5V9l1.8 1.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        </div>
+        <div className="cf-int-head">
+          {onAction && <Button size="sm" variant="ghost" onClick={onAction}>{actionLabel}</Button>}
+        </div>
       </header>
-      <div className="cf-card-body cf-decision">
-        <div className="cf-split-bar" role="img" aria-label={parts.map((p) => `${p.label} ${formatDuration(p.ms)}`).join(", ")}>
-          {parts.map((p) => (
-            <span key={p.label} data-tone={p.tone} style={{ width: `${(p.ms / total) * 100}%` }} />
+
+      <div className="cf-card-body">
+        <div className="cf-obs-hero">
+          <div className="cf-obs-hero-main">
+            <RollingHeroValue target={total} format={(ms) => formatDuration(ms)} />
+            <span className="cf-muted">elapsed</span>
+          </div>
+        </div>
+
+        <div className="cf-tsplit-ticks" aria-hidden="true">
+          {ticks.map((t) => (
+            <span
+              key={t.key}
+              className="cf-tsplit-tick"
+              data-dim={(activePart !== null && activePart !== t.partId) || undefined}
+              data-live={t.isLiveTip || undefined}
+              style={{ "--cf-tick-color": t.color } as CSSProperties}
+            />
           ))}
         </div>
-        <ul className="cf-legend" style={{ marginBottom: 0 }}>
-          {parts.map((p) => (
-            <li key={p.label} data-tone={p.tone}>
-              <span className="cf-swatch cf-swatch-tone" />
-              <span>{p.label}</span>
-              <strong>{formatDuration(p.ms)}</strong>
-            </li>
-          ))}
+
+        <ul className="cf-tsplit-legend" aria-label={`${title} breakdown`}>
+          {normalizedSlices.map((part, idx) => {
+            const isActive = activePart === part.id;
+            const isDim = activePart !== null && !isActive;
+            return (
+              <li key={part.id}>
+                <button
+                  type="button"
+                  className="cf-tsplit-item"
+                  aria-pressed={pinnedPart === part.id}
+                  data-active={isActive || undefined}
+                  data-dim={isDim || undefined}
+                  onMouseEnter={() => setHoverPart(part.id)}
+                  onMouseLeave={() => setHoverPart(null)}
+                  onFocus={() => setHoverPart(part.id)}
+                  onBlur={() => setHoverPart(null)}
+                  onClick={() => setPinnedPart((cur) => (cur === part.id ? null : part.id))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && pinnedPart) {
+                      e.preventDefault();
+                      setPinnedPart(null);
+                    }
+                  }}
+                >
+                  <span className="cf-tsplit-swatch" style={{ "--cf-slice-color": part.color } as CSSProperties} aria-hidden="true" />
+                  <span className="cf-tsplit-name">{part.label}</span>
+                  <span className="cf-tsplit-val">{formatDuration(part.ms)}</span>
+                  <span className="cf-tsplit-pct">{pctShares[idx]}%</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* LatencyRange                                                       */
+/* ------------------------------------------------------------------ */
+
 export interface LatencyBucket {
   label: string;
   p50Ms: number;
   p95Ms: number;
+  runs?: number;
+}
+
+export interface LatencyPoint {
+  label: string;
+  /** Median latency in milliseconds. */
+  p50: number;
+  /** 95th percentile latency in milliseconds. */
+  p95: number;
+  runs?: number;
 }
 
 export interface LatencyRangeProps {
   title?: string;
-  buckets: LatencyBucket[];
+  buckets?: LatencyBucket[];
+  /** Pro alias using `p50` / `p95` in ms. */
+  points?: LatencyPoint[];
+  /** SLA target latency in ms (renders dashed pink line + pink overflow segments). */
+  target?: number;
+  actionLabel?: string;
+  onAction?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Median-to-tail (p50–p95) latency range chart with accessible table view. */
-export function LatencyRange({ title = "Latency range", buckets, headingLevel = 3, className }: LatencyRangeProps) {
+/** Median-to-tail (p50–p95) blood-pressure range chart with pink SLA target overflow, keyboard inspection, and table view. */
+export function LatencyRange({
+  title = "Latency range",
+  buckets,
+  points,
+  target,
+  actionLabel = "Open",
+  onAction,
+  headingLevel = 3,
+  className,
+}: LatencyRangeProps) {
   const [table, setTable] = useState(false);
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const max = niceMax(Math.max(1, ...buckets.map((b) => b.p95Ms)));
+
+  const items = useMemo(
+    () =>
+      points
+        ? points.map((p) => ({ label: p.label, p50Ms: p.p50, p95Ms: p.p95, runs: p.runs }))
+        : (buckets ?? []),
+    [points, buckets],
+  );
+
+  const max = niceMax(Math.max(1, target ?? 0, ...items.map((b) => b.p95Ms)));
+  const shownIdx = activeIdx !== null && items[activeIdx] ? activeIdx : Math.max(0, items.length - 1);
+  const current = items[shownIdx];
+  const overTargetItems = target !== undefined ? items.filter((b) => b.p95Ms > target) : [];
+
+  const handlePlotKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (items.length === 0) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setActiveIdx((cur) => (cur === null ? Math.max(0, items.length - 2) : Math.max(0, cur - 1)));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setActiveIdx((cur) => (cur === null ? items.length - 1 : Math.min(items.length - 1, cur + 1)));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setActiveIdx(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setActiveIdx(items.length - 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setActiveIdx(null);
+    }
+  };
+
+  const targetBottomPct = target !== undefined ? Math.min(100, Math.round((target / max) * 100)) : undefined;
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <Button size="sm" variant="ghost" aria-pressed={table} onClick={() => setTable(!table)}>Table</Button>
+        <div className="cf-obs-head-left">
+          <span className="cf-obs-glyph" style={{ "--cf-glyph-color": "var(--cf-accent)" } as CSSProperties} aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M4 4v8M8 2.5v11M12 5.5v6" strokeLinecap="round" />
+            </svg>
+          </span>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        </div>
+        <div className="cf-int-head">
+          <Button size="sm" variant="ghost" aria-pressed={table} onClick={() => setTable(!table)}>Table</Button>
+          {onAction && <Button size="sm" variant="ghost" onClick={onAction}>{actionLabel}</Button>}
+        </div>
       </header>
+
       <div className="cf-card-body">
+        {current && (
+          <div className="cf-obs-hero">
+            <div className="cf-obs-hero-main">
+              <RollingHeroValue target={current.p50Ms} format={(ms) => formatDuration(ms)} />
+              <span className="cf-muted">–</span>
+              <RollingHeroValue target={current.p95Ms} format={(ms) => formatDuration(ms)} />
+              <span className="cf-muted">
+                p50–p95 · {current.label}
+                {current.runs !== undefined ? ` · ${current.runs.toLocaleString()} runs` : ""}
+              </span>
+            </div>
+            {target !== undefined && current.p95Ms > target && (
+              <span className="cf-obs-pink-pill">Over {formatDuration(target)} target</span>
+            )}
+          </div>
+        )}
+
         {table ? (
           <div className="cf-table-scroll" tabIndex={0}>
             <table className="cf-table">
-              <thead><tr><th scope="col">Bucket</th><th scope="col" data-align="end">p50</th><th scope="col" data-align="end">p95</th></tr></thead>
+              <thead>
+                <tr>
+                  <th scope="col">Bucket</th>
+                  <th scope="col" data-align="end">p50</th>
+                  <th scope="col" data-align="end">p95</th>
+                  {items.some((b) => b.runs !== undefined) && <th scope="col" data-align="end">Runs</th>}
+                </tr>
+              </thead>
               <tbody>
-                {buckets.map((b) => (
-                  <tr key={b.label}><th scope="row">{b.label}</th><td data-align="end">{formatDuration(b.p50Ms)}</td><td data-align="end">{formatDuration(b.p95Ms)}</td></tr>
+                {items.map((b) => (
+                  <tr key={b.label}>
+                    <th scope="row">{b.label}</th>
+                    <td data-align="end">{formatDuration(b.p50Ms)}</td>
+                    <td data-align="end">{formatDuration(b.p95Ms)}</td>
+                    {items.some((x) => x.runs !== undefined) && <td data-align="end">{b.runs?.toLocaleString() ?? "—"}</td>}
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <div className="cf-meter-bars" role="img" aria-label={`${title}, ${buckets.length} buckets`}>
-            {buckets.map((b) => {
-              const bottom = Math.round((b.p50Ms / max) * 100);
-              const height = Math.max(4, Math.round(((b.p95Ms - b.p50Ms) / max) * 100));
+          <div
+            className="cf-lrange-plot"
+            tabIndex={items.length > 0 ? 0 : undefined}
+            role="group"
+            aria-label={`${title}, ${items.length} buckets${overTargetItems.length > 0 ? `, ${overTargetItems.length} over target` : ""}`}
+            onKeyDown={handlePlotKeyDown}
+            onMouseLeave={() => setActiveIdx(null)}
+          >
+            {targetBottomPct !== undefined && target !== undefined && (
+              <div className="cf-lrange-target" style={{ bottom: `calc(22px + (100% - 30px) * ${targetBottomPct / 100})` }} aria-hidden="true">
+                <span className="cf-lrange-target-tag">Target {formatDuration(target)}</span>
+              </div>
+            )}
+
+            {items.map((b, idx) => {
+              const isLatest = idx === items.length - 1;
+              const isAged = items.length >= 5 && idx === 0;
+              const isDim = activeIdx !== null && activeIdx !== idx;
+              const bottomPct = Math.round((b.p50Ms / max) * 100);
+              const spanMs = Math.max(1, b.p95Ms - b.p50Ms);
+              const heightPct = Math.max(5, Math.round((spanMs / max) * 100));
+
+              const excessMs = target !== undefined && b.p95Ms > target ? b.p95Ms - Math.max(target, b.p50Ms) : 0;
+              const excessRatio = excessMs > 0 ? Math.min(1, excessMs / spanMs) : 0;
+
               return (
-                <div key={b.label} className="cf-meter-col">
-                  <div className="cf-range-track">
-                    <span className="cf-range-span" style={{ bottom: `${bottom}%`, height: `${height}%` }} title={`${b.label}: p50 ${formatDuration(b.p50Ms)}, p95 ${formatDuration(b.p95Ms)}`} />
+                <div
+                  key={b.label}
+                  className="cf-lrange-col"
+                  data-latest={isLatest || undefined}
+                  data-aged={isAged || undefined}
+                  data-active={activeIdx === idx || undefined}
+                  data-dim={isDim || undefined}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => setActiveIdx(idx)}
+                >
+                  <div className="cf-lrange-track">
+                    <span
+                      className="cf-lrange-bar"
+                      style={{ bottom: `${bottomPct}%`, height: `${heightPct}%` }}
+                      title={`${b.label}: p50 ${formatDuration(b.p50Ms)}, p95 ${formatDuration(b.p95Ms)}`}
+                    >
+                      {excessRatio > 0 && (
+                        <span className="cf-lrange-excess" style={{ height: `${Math.round(excessRatio * 100)}%` }} />
+                      )}
+                    </span>
                   </div>
-                  <span className="cf-time">{b.label}</span>
+                  <span className="cf-lrange-axis">{b.label}</span>
                 </div>
               );
             })}
           </div>
+        )}
+
+        {target !== undefined && overTargetItems.length > 0 && (
+          <span className="cf-sr-only">
+            Over {formatDuration(target)} target: {overTargetItems.map((b) => `${b.label} (${formatDuration(b.p95Ms)})`).join(", ")}
+          </span>
         )}
       </div>
     </section>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* TokenBudget                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface BudgetRun {
+  id: string;
+  tokens: number;
+  model?: string;
+  label?: string;
+  color?: string;
+}
+
 export interface TokenBudgetProps {
   label?: string;
-  used: number;
-  budget: number;
+  title?: string;
+  /** Per-run token bars mode. */
+  runs?: BudgetRun[];
+  /** Per-run token limit (pink dashed line + pink excess caps). */
+  limit?: number;
+  /** Aggregate gauge mode (when `runs` is omitted). */
+  used?: number;
+  budget?: number;
   runsCount?: number;
+  actionLabel?: string;
+  onAction?: () => void;
+  headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Compact per-run or session token budget gauge with warning thresholds. */
-export function TokenBudget({ label = "Token budget", used, budget, runsCount, className }: TokenBudgetProps) {
+const MODEL_COLORS = [
+  "light-dark(#17713f, #5fc88a)", // Emerald
+  "light-dark(#0d9488, #4fd1c5)", // Cyan/Teal
+  "light-dark(#7c3aed, #b794f4)", // Violet
+  "light-dark(#0b63c4, #70b8ff)", // Blue
+];
+
+/** Per-run token budget comparison with model-colored bars and pink excess caps (or compact aggregate budget gauge). */
+export function TokenBudget({
+  label = "Token budget",
+  title,
+  runs,
+  limit,
+  used = 0,
+  budget = 0,
+  runsCount,
+  actionLabel = "Open",
+  onAction,
+  headingLevel = 3,
+  className,
+}: TokenBudgetProps) {
+  const titleId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
+  const modelPalette = useMemo(() => {
+    if (!runs || runs.length === 0) return [];
+    const m = new Map<string, string>();
+    runs.forEach((r) => {
+      const key = r.model ?? "Default";
+      if (!m.has(key)) m.set(key, r.color ?? MODEL_COLORS[m.size % MODEL_COLORS.length]!);
+    });
+    return Array.from(m.entries()).map(([name, color]) => ({ name, color }));
+  }, [runs]);
+
+  if (runs && runs.length > 0) {
+    const perRunLimit = limit ?? (budget > 0 ? Math.round(budget / Math.max(1, runs.length)) : 50_000);
+    const avgTokens = Math.round(runs.reduce((s, r) => s + r.tokens, 0) / runs.length);
+    const overCount = runs.filter((r) => r.tokens > perRunLimit).length;
+    const maxVal = niceMax(Math.max(1, perRunLimit, ...runs.map((r) => r.tokens)));
+    const limitPct = Math.min(100, Math.round((perRunLimit / maxVal) * 100));
+
+    const colorForModel = (model?: string, custom?: string) =>
+      custom ?? modelPalette.find((m) => m.name === (model ?? "Default"))?.color ?? MODEL_COLORS[0]!;
+
+    const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setActiveIdx((cur) => (cur === null ? Math.max(0, runs.length - 2) : Math.max(0, cur - 1)));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setActiveIdx((cur) => (cur === null ? runs.length - 1 : Math.min(runs.length - 1, cur + 1)));
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setActiveIdx(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setActiveIdx(runs.length - 1);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setActiveIdx(null);
+      }
+    };
+
+    const inspected = activeIdx !== null ? runs[activeIdx] : undefined;
+
+    return (
+      <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
+        <header className="cf-card-head">
+          <div className="cf-obs-head-left">
+            <span className="cf-obs-glyph" style={{ "--cf-glyph-color": "var(--cf-success)" } as CSSProperties} aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="8" cy="8" r="5.5" />
+                <circle cx="8" cy="8" r="2" />
+              </svg>
+            </span>
+            <Heading id={titleId} className="cf-card-title">{title ?? label}</Heading>
+          </div>
+          {onAction && <Button size="sm" variant="ghost" onClick={onAction}>{actionLabel}</Button>}
+        </header>
+
+        <div className="cf-card-body">
+          <div className="cf-obs-hero">
+            <div className="cf-obs-hero-main">
+              <RollingHeroValue target={inspected ? inspected.tokens : avgTokens} format={(n) => `${n.toLocaleString()} tok`} />
+              <span className="cf-muted">
+                {inspected ? `${inspected.label ?? inspected.id}${inspected.model ? ` · ${inspected.model}` : ""}` : "avg / run"}
+              </span>
+            </div>
+            {overCount > 0 ? (
+              <span className="cf-obs-pink-pill">{overCount} over limit</span>
+            ) : (
+              <span className="cf-muted">All within limit</span>
+            )}
+          </div>
+
+          <div
+            className="cf-tbudget-plot"
+            tabIndex={0}
+            role="group"
+            aria-label={`${title ?? label}, ${runs.length} runs, ${overCount} over ${perRunLimit.toLocaleString()} token limit`}
+            onKeyDown={handleKeyDown}
+            onMouseLeave={() => setActiveIdx(null)}
+          >
+            <div
+              className="cf-tbudget-limit"
+              style={{ bottom: `calc(20px + (100% - 32px) * ${limitPct / 100})` }}
+              aria-hidden="true"
+            >
+              <span className="cf-tbudget-limit-pill">Limit {perRunLimit.toLocaleString()}</span>
+            </div>
+
+            {runs.map((run, idx) => {
+              const heightPct = Math.max(4, Math.round((run.tokens / maxVal) * 100));
+              const excessRatio = run.tokens > perRunLimit ? (run.tokens - perRunLimit) / run.tokens : 0;
+              const isAged = runs.length >= 6 && idx === 0;
+              const isDim = activeIdx !== null && activeIdx !== idx;
+
+              return (
+                <div
+                  key={run.id}
+                  className="cf-tbudget-col"
+                  data-aged={isAged || undefined}
+                  data-dim={isDim || undefined}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => setActiveIdx(idx)}
+                >
+                  <div
+                    className="cf-tbudget-bar"
+                    style={
+                      {
+                        height: `${heightPct}%`,
+                        "--cf-model-color": colorForModel(run.model, run.color),
+                      } as CSSProperties
+                    }
+                    title={`${run.label ?? run.id}${run.model ? ` (${run.model})` : ""}: ${run.tokens.toLocaleString()} tok`}
+                  >
+                    {excessRatio > 0 && (
+                      <span className="cf-tbudget-excess" style={{ height: `${Math.round(excessRatio * 100)}%` }} />
+                    )}
+                  </div>
+                  <span className="cf-tbudget-label">{run.label ?? `#${idx + 1}`}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="cf-tbudget-models">
+            <ul className="cf-tbudget-legend" aria-label="Models">
+              {modelPalette.map((m) => (
+                <li key={m.name}>
+                  <span className="cf-ccomp-dot" style={{ "--cf-slice-color": m.color } as CSSProperties} aria-hidden="true" />
+                  <span>{m.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const ratio = budget > 0 ? used / budget : 0;
   const pct = Math.min(100, Math.round(ratio * 100));
   const tone: Tone = ratio >= 1 ? "danger" : ratio >= 0.8 ? "warning" : "accent";
@@ -230,7 +1217,7 @@ export function TokenBudget({ label = "Token budget", used, budget, runsCount, c
   return (
     <div className={cx("cf-card cf-card-body cf-usage", className)} data-tone={tone}>
       <div className="cf-usage-line">
-        <span>{label}</span>
+        <span>{title ?? label}</span>
         <strong>{used.toLocaleString()} / {budget.toLocaleString()} ({pct}%)</strong>
       </div>
       <div className="cf-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
@@ -241,52 +1228,211 @@ export function TokenBudget({ label = "Token budget", used, budget, runsCount, c
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* ToolActivity                                                       */
+/* ------------------------------------------------------------------ */
+
 export interface ToolActivityRow {
   tool: string;
   counts: number[];
+  color?: string;
+}
+
+export interface ActivityTool {
+  id?: string;
+  name: string;
+  counts: number[];
+  color?: string;
 }
 
 export interface ToolActivityProps {
   title?: string;
   days: string[];
-  rows: ToolActivityRow[];
+  rows?: ToolActivityRow[];
+  /** Pro alias for `rows` with per-tool colors. */
+  tools?: ActivityTool[];
+  /** Counted unit label (default "calls"). */
+  unit?: string;
+  actionLabel?: string;
+  onAction?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Dot matrix showing relative tool invocation density across days. */
-export function ToolActivity({ title = "Tool activity", days, rows, headingLevel = 3, className }: ToolActivityProps) {
+const TOOL_ROW_COLORS = [
+  "light-dark(#0b63c4, #70b8ff)", // Blue
+  "light-dark(#db2777, #f472b6)", // Pink
+  "light-dark(#7c3aed, #b794f4)", // Purple
+  "light-dark(#0d9488, #4fd1c5)", // Cyan
+  "light-dark(#d97706, #fbbf24)", // Amber
+  "light-dark(#17713f, #5fc88a)", // Emerald
+];
+
+/** Colored per-tool daily dot matrix with today + overall total hero and 2D keyboard dot inspection. */
+export function ToolActivity({
+  title = "Tool activity",
+  days,
+  rows,
+  tools,
+  unit = "calls",
+  actionLabel = "Open",
+  onAction,
+  headingLevel = 3,
+  className,
+}: ToolActivityProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const max = Math.max(1, ...rows.flatMap((r) => r.counts));
+
+  const normalizedRows = useMemo(
+    () =>
+      (tools
+        ? tools.map((t, i) => ({ id: t.id ?? t.name, name: t.name, counts: t.counts, color: t.color ?? TOOL_ROW_COLORS[i % TOOL_ROW_COLORS.length]! }))
+        : (rows ?? []).map((r, i) => ({ id: r.tool, name: r.tool, counts: r.counts, color: r.color ?? TOOL_ROW_COLORS[i % TOOL_ROW_COLORS.length]! }))),
+    [tools, rows],
+  );
+
+  const [focusedCell, setFocusedCell] = useState<{ r: number; c: number } | null>(null);
+
+  const max = Math.max(1, ...normalizedRows.flatMap((r) => r.counts));
+  const totalAll = normalizedRows.reduce((sum, r) => sum + r.counts.reduce((a, b) => a + b, 0), 0);
+  const lastDayIdx = Math.max(0, days.length - 1);
+  const todayTotal = normalizedRows.reduce((sum, r) => sum + (r.counts[lastDayIdx] ?? 0), 0);
+
+  const handleGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (normalizedRows.length === 0 || days.length === 0) return;
+    const cur = focusedCell ?? { r: 0, c: lastDayIdx };
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setFocusedCell({ r: cur.r, c: Math.max(0, cur.c - 1) });
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setFocusedCell({ r: cur.r, c: Math.min(days.length - 1, cur.c + 1) });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setFocusedCell({ r: Math.max(0, cur.r - 1), c: cur.c });
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setFocusedCell({ r: Math.min(normalizedRows.length - 1, cur.r + 1), c: cur.c });
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setFocusedCell({ r: cur.r, c: 0 });
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setFocusedCell({ r: cur.r, c: days.length - 1 });
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setFocusedCell(null);
+    }
+  };
+
+  const activeRow = focusedCell ? normalizedRows[focusedCell.r] : undefined;
+  const activeDay = focusedCell ? days[focusedCell.c] : undefined;
+  const activeCount = focusedCell && activeRow ? (activeRow.counts[focusedCell.c] ?? 0) : undefined;
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-obs-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">Peak {max}/day</span>
+        <div className="cf-obs-head-left">
+          <span className="cf-obs-glyph" style={{ "--cf-glyph-color": "var(--cf-pro-amber)" } as CSSProperties} aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M9 2L4 9h4l-1 5 5-7H8z" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        </div>
+        <div className="cf-int-head">
+          <span className="cf-time">{totalAll.toLocaleString()} total {unit}</span>
+          {onAction && <Button size="sm" variant="ghost" onClick={onAction}>{actionLabel}</Button>}
+        </div>
       </header>
-      <div className="cf-table-scroll" tabIndex={0}>
-        <table className="cf-table cf-activity-matrix">
-          <thead><tr><th scope="col">Tool</th>{days.map((d) => <th key={d} scope="col" data-align="end">{d}</th>)}</tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.tool}>
-                <th scope="row" className="cf-mono">{r.tool}</th>
-                {days.map((d, i) => {
-                  const count = r.counts[i] ?? 0;
-                  const level = count === 0 ? 0 : Math.ceil((count / max) * 4);
-                  return (
-                    <td key={d} data-align="end">
-                      <span className="cf-heat-dot" data-level={level} title={`${r.tool} on ${d}: ${count}`} aria-hidden="true" />
-                      <span className="cf-sr-only">{count}</span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <div className="cf-card-body">
+        <div className="cf-obs-hero">
+          <div className="cf-obs-hero-main">
+            <RollingHeroValue target={activeCount ?? todayTotal} format={(n) => `${n.toLocaleString()}`} />
+            <span className="cf-muted">
+              {activeRow && activeDay
+                ? `${unit} · ${activeRow.name} on ${activeDay}`
+                : `${unit} today (${days[lastDayIdx] ?? "latest"})`}
+            </span>
+          </div>
+          <span className="cf-time">Peak {max}/day</span>
+        </div>
+
+        <div
+          className="cf-tact-grid"
+          tabIndex={normalizedRows.length > 0 ? 0 : undefined}
+          role="group"
+          aria-label={`${title} dot matrix, ${normalizedRows.length} tools across ${days.length} days`}
+          onKeyDown={handleGridKeyDown}
+          onMouseLeave={() => setFocusedCell(null)}
+        >
+          <div className="cf-tact-header" aria-hidden="true">
+            <span />
+            <div className="cf-tact-days">
+              {days.map((d, cIdx) => {
+                const showLabel = days.length <= 7 || cIdx % 2 === 0 || cIdx === days.length - 1;
+                return (
+                  <span key={`${d}-${cIdx}`} className="cf-tact-day">
+                    {showLabel ? d : ""}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {normalizedRows.map((row, rIdx) => {
+            const rowDim = focusedCell !== null && focusedCell.r !== rIdx;
+            return (
+              <div key={row.id} className="cf-tact-row" data-dim={rowDim || undefined}>
+                <div className="cf-tact-tool">
+                  <span className="cf-ccomp-dot" style={{ "--cf-slice-color": row.color } as CSSProperties} aria-hidden="true" />
+                  <span className="cf-tact-tool-name">{row.name}</span>
+                </div>
+                <div className="cf-tact-dots">
+                  {days.map((d, cIdx) => {
+                    const count = row.counts[cIdx] ?? 0;
+                    const ratio = count / max;
+                    const sizePx = count === 0 ? 4 : Math.round(6 + ratio * 7);
+                    const opacity = count === 0 ? 0.45 : Number((0.4 + ratio * 0.6).toFixed(2));
+                    const isFocused = focusedCell?.r === rIdx && focusedCell?.c === cIdx;
+                    const cellDim =
+                      focusedCell !== null && focusedCell.r !== rIdx && focusedCell.c !== cIdx;
+                    const isAged = days.length >= 6 && cIdx === 0;
+
+                    return (
+                      <span
+                        key={`${d}-${cIdx}`}
+                        className="cf-tact-cell"
+                        data-active={isFocused || undefined}
+                        data-dim={cellDim || undefined}
+                        data-aged={isAged || undefined}
+                        title={`${row.name} on ${d}: ${count} ${unit}`}
+                        onMouseEnter={() => setFocusedCell({ r: rIdx, c: cIdx })}
+                        onClick={() => setFocusedCell({ r: rIdx, c: cIdx })}
+                      >
+                        <span
+                          className="cf-tact-dot"
+                          data-empty={count === 0 || undefined}
+                          style={
+                            {
+                              width: sizePx,
+                              height: sizePx,
+                              opacity,
+                              "--cf-tool-color": row.color,
+                            } as CSSProperties
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="cf-sr-only">{`${row.name} on ${d}: ${count} ${unit}`}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

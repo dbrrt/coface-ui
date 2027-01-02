@@ -10,10 +10,10 @@ const start = Date.now();
 const ago = (minutes: number) => start - minutes * 60_000;
 
 const steps: MonitorStep[] = [
-  { id: "1", label: "Opened the December folder", detail: "326 files" },
-  { id: "2", label: "Read the matching rules" },
-  { id: "3", label: "Asked the currency service", detail: "timed out", failed: true },
-  { id: "4", label: "Comparing totals with orders", detail: "212 of 326" },
+  { id: "1", label: "Opened the December folder", detail: "326 files", durationMs: 14_000 },
+  { id: "2", label: "Read the matching rules", durationMs: 9_000 },
+  { id: "3", label: "Asked the currency service", detail: "timed out", durationMs: 31_000, failed: true },
+  { id: "4", label: "Comparing totals with orders", detail: "212 of 326", durationMs: 42_000 },
 ];
 export const Monitor = () => {
   const [paused, setPaused] = useState(false);
@@ -23,7 +23,23 @@ export const Monitor = () => {
         <AgentMonitor compact agent="Close agent" steps={steps} progress={0.65} startedAt={ago(3)} cost="€0.42" onStop={() => {}} />
         <AgentMonitor compact agent="Report agent" status="done" steps={steps.slice(0, 2)} summary="Report sent" durationMs={84_000} />
       </Row>
-      <AgentMonitor agent="Close agent" steps={steps} progress={0.65} startedAt={ago(3)} durationMs={paused ? 190_000 : undefined} cost="€0.42" paused={paused} onPausedChange={setPaused} onStop={() => {}} />
+      <AgentMonitor collapsible agent="Close agent" steps={steps} progress={0.65} startedAt={ago(3)} durationMs={paused ? 190_000 : undefined} cost="€0.42" paused={paused} onPausedChange={setPaused} onStop={() => {}} />
+      <AgentMonitor
+        agent="Payments agent"
+        status="waiting"
+        steps={[
+          { id: "p1", label: "Verified IBAN & invoice match", durationMs: 8_000 },
+          { id: "p2", label: "Awaiting wire transfer sign-off", durationMs: 12_000 },
+        ]}
+        durationMs={20_000}
+        cost="€0.09"
+        approval={{
+          command: "POST /v1/wires/execute (amount: €4,180.00)",
+          reason: "First wire transfer to newly onboarded supplier Norte Papel.",
+          onAllow: () => {},
+          onDecline: () => {},
+        }}
+      />
     </Stack>
   );
 };

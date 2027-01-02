@@ -4,14 +4,25 @@ Analysed 2026-12-28. Per-component detail is in [catalog.md](catalog.md).
 
 ## Scope and method
 
-- Covers all 207 entries in the site's Components section (51 free, 156 Pro). The site also lists
-  134 screens, blocks, illustrations and motion effects, which are not covered.
+- Covers all 207 entries in the site's initial Components section (51 free, 156 Pro), plus the two
+  late-December Pro additions `agent-vitals` and `quick-chat` (158 Pro components total in
+  [pro-components.md](pro-components.md), [motion-pro-components.md](motion-pro-components.md) and
+  [pro-design-color-motion.md](pro-design-color-motion.md)). The site also lists 134 screens, blocks,
+  illustrations and motion effects, which only the motion files below cover.
+- Motion and cross-cutting design/colour synthesis:
+  - [pro-design-color-motion.md](pro-design-color-motion.md): Pro visual architecture, semantic &
+    categorical colour palettes (including pink SLA/budget overflow conventions) and motion
+    choreography mapped to Coface UI `--cf-*` tokens.
+  - [motion-system.md](motion-system.md), [motion-free-components.md](motion-free-components.md) and
+    [motion-pro-components.md](motion-pro-components.md): analysed 2026-12-31. `catalog.md` and
+    `parity-guidelines.md` retain the original 207-row snapshot table.
 - Source: the public docs file `https://www.affectui.com/llms-full.txt` (usage, props, keyboard,
   accessibility, motion and responsive notes), cross-checked against the sitemap.
 - Tier and prop counts come from those docs. Purpose text, families, sizes, needs and waves are
   our own judgement.
-- Not done: no component source was read, and no component was inspected visually or tested in a
-  browser. Visual design and real behaviour are therefore unverified.
+- Not done: no component source was read, except the free MIT source used in the motion files. No
+  component was inspected visually or tested in a browser. Visual design and real behaviour are
+  therefore unverified.
 
 ## Licensing boundary
 

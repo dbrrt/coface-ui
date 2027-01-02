@@ -1,15 +1,17 @@
 # affectUI Pro components: function, interactions, design
 
-All 156 Pro components in one alphabetical list. Each entry says what the component does, how it can
+All 158 Pro components in one alphabetical list. Each entry says what the component does, how it can
 be used, and how it looks and moves.
 
 - Source: the public docs file `https://www.affectui.com/llms-full.txt`, December 2026, described in
-  our own words.
+  our own words. (`Agent Vitals` and `Quick Chat` were added in the late-December update.)
 - This is documented behaviour. No component was run in a browser and no Pro source was read, so
   exact colours, spacing and timing curves are mostly unknown.
+- For the cross-cutting synthesis of design geometry, semantic & categorical colour palettes, and
+  motion choreography across Pro components, see [pro-design-color-motion.md](pro-design-color-motion.md).
 - Scope and licensing limits are in [README.md](README.md).
 
-To avoid repeating it 156 times: unless an entry says otherwise, components fill the width of their
+To avoid repeating it 158 times: unless an entry says otherwise, components fill the width of their
 container, end long text in an ellipsis, pair every status colour with a word or icon, and apply
 changes instantly when the user prefers reduced motion. "Controlled or not" means the parent can own
 the state or leave it to the component. "Announced" means sent to screen readers through a live
@@ -278,6 +280,12 @@ region.
 - **Function:** A live hierarchy of an orchestrator and sub-agents showing who started whom. Cards have task, model, tools, status, time and cost; a parent shows its entire branch cost.
 - **Interactions:** Branches fold and open, controlled or not. Waiting and failed labels open a window for Approve/Reject or Retry/Dismiss via `onResolve`; Esc closes it. Cards are clickable only with `onSelect`. Tab goes through folding controls and cards, and total changes are announced.
 - **Design:** Equal-width cards joined by drawn connectors, muted for queued and stopped agents. New connectors extend before cards rise; removed branches fade from the bottom as lines retract. Other cards glide to new places. Growing costs shimmer. From 560 px the first level is horizontal; below that all levels are indented.
+
+### [Agent Vitals](https://www.affectui.com/components/agent-vitals)
+
+- **Function:** Summarises an agent's key operating metrics—or a single overall score—against limits or goals, rendered as horizontal bars, semicircular gauges, concentric rings or a four-level score scale/dial. Optional `href` or `onOpen` makes the entire card an interactive entry point.
+- **Interactions:** Pointing at a vital isolates its row and drawing while fading sibling metrics. When `href` or `onOpen` is supplied, the title link or button stretches across the card with a single keyboard stop and a trailing chevron that nudges right on hover or focus.
+- **Design:** Compact metric cards with tabular rolling numbers that reserve the width of their final values so nothing shifts while counting up. Vitals use a four-colour categorical palette (blue, amber, green, pink); score levels step from red through amber and blue to green. Rings nest up to three metrics from outside in, and gauges use half-circle arcs with an indicator knob on dials.
 
 ### [Agent Workbench](https://www.affectui.com/components/agent-workbench)
 
@@ -740,6 +748,12 @@ region.
 - **Function:** Stores prompt templates with named variables, descriptions and defaults. Filling the variables builds a live preview and token estimate. The chosen template can be controlled or not.
 - **Interactions:** Search, choose a template and type directly into its sentence. Down enters the list, Up/Down and Home/End browse, and Esc clears search. Enter in a field moves to the next gap, or uses the finished prompt. Copy and Use are provided; Use waits for every variable and the tray states how many are missing.
 - **Design:** A list beside the template, up to 640 px wide, with a sliding selection highlight and crossfaded content. Editing lights up both the field and its preview. Use pulses once when ready and Copy briefly becomes a check. Below 540 px the list moves on top; below 360 px Copy is icon-only.
+
+### [Quick Chat](https://www.affectui.com/components/quick-chat)
+
+- **Function:** A compact launcher bar that opens into a single-turn-focused agent chat with live working steps, elapsed clock, inline mention chips, swappable parameter menus inside the sent prompt, output file folders and a post-answer action button.
+- **Interactions:** Enter sends from the field, Shift+Enter adds a newline, and clicking a swappable word in the prompt opens a radio menu that re-runs the turn with the chosen option. Model selection, starting a new chat, opening the result folder and folding back to a summary bar are all keyboard-operable.
+- **Design:** Starts as a pill-like input bar and expands once to full panel height (560 ms) so incoming steps, answers and file folders appear in reserved space without layout jumps. The sent message glides into its bubble while the agent's pixel mark twinkles beside the shimmering active step. Generated files collect in a subtle folder card whose flap lifts slightly on hover.
 
 ### [Rate Limit Planner](https://www.affectui.com/components/rate-limit-planner)
 

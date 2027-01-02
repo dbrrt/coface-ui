@@ -94,36 +94,72 @@ export const Observability = () => (
   <Stack width={640}>
     <ContextCompaction
       limit={128_000}
-      turns={[
-        { turn: 1, tokens: 18_000 },
-        { turn: 2, tokens: 48_000 },
-        { turn: 3, tokens: 96_000 },
-        { turn: 4, tokens: 118_000 },
-        { turn: 5, tokens: 42_000, compacted: true, savedTokens: 76_000 },
+      threshold={0.8}
+      model="Claude Sonnet 4.5"
+      onCompact={() => {}}
+      entries={[
+        { id: "e1", kind: "system", label: "Finance governance & chart of accounts", tokens: 6_400 },
+        { id: "e2", kind: "tools", label: "ERP, bank feed & VAT verification schemas", tokens: 9_200 },
+        { id: "e3", kind: "summary", label: "Compacted turns 1–18", tokens: 12_400, replacedCount: 18, savedTokens: 58_600, detail: "Retained 14 matched invoice IDs and open discrepancies." },
+        { id: "e4", kind: "file", label: "statements/2026-12-eur.csv", tokens: 28_500 },
+        { id: "e5", kind: "tool", label: "search_ledger(month='2026-12')", tokens: 19_800 },
+        { id: "e6", kind: "user", label: "Reconcile remaining Norte Papel lines", tokens: 1_900 },
+        { id: "e7", kind: "assistant", label: "Drafting closing journal entries", tokens: 8_600 },
       ]}
     />
     <RepoMap
-      areas={[
-        { path: "src/billing/", files: 24, activeAgent: "Invoice bot", recentEdits: 9 },
-        { path: "src/tax/", files: 14, recentEdits: 3 },
-        { path: "tests/e2e/", files: 19, activeAgent: "QA checker", recentEdits: 5 },
+      files={[
+        { path: "src/billing/reconcile.ts", lines: 420, agent: "Invoice bot", status: "editing", added: 38, removed: 12, conflictAgents: ["Invoice bot", "Refactor bot"] },
+        { path: "src/billing/ledger.ts", lines: 310, agent: "Invoice bot", status: "editing", added: 19, removed: 4 },
+        { path: "src/billing/types.ts", lines: 140, status: "idle" },
+        { path: "src/tax/vat-eu.ts", lines: 265, agent: "Tax checker", status: "reading" },
+        { path: "src/tax/rates.ts", lines: 180, status: "idle" },
+        { path: "tests/e2e/close.spec.ts", lines: 290, agent: "QA checker", status: "editing", added: 44, removed: 0 },
       ]}
+      onSelectFile={() => {}}
     />
-    <AgentTimeSplit workingMs={84_000} toolMs={39_000} waitingMs={52_000} idleMs={15_000} />
+    <AgentTimeSplit
+      workingMs={84_000}
+      toolMs={39_000}
+      waitingMs={52_000}
+      idleMs={15_000}
+      live
+      onAction={() => {}}
+    />
     <LatencyRange
-      buckets={[
-        { label: "09:00", p50Ms: 420, p95Ms: 1380 },
-        { label: "10:00", p50Ms: 510, p95Ms: 1850 },
-        { label: "11:00", p50Ms: 390, p95Ms: 1120 },
+      target={1500}
+      points={[
+        { label: "08:00", p50: 380, p95: 1120, runs: 142 },
+        { label: "09:00", p50: 420, p95: 1380, runs: 198 },
+        { label: "10:00", p50: 540, p95: 1920, runs: 264 },
+        { label: "11:00", p50: 490, p95: 1680, runs: 231 },
+        { label: "12:00", p50: 390, p95: 1190, runs: 175 },
+        { label: "13:00", p50: 410, p95: 1340, runs: 210 },
       ]}
+      onAction={() => {}}
     />
-    <TokenBudget used={84_200} budget={100_000} runsCount={18} />
-    <ToolActivity
-      days={["Mon", "Tue", "Wed", "Thu", "Fri"]}
-      rows={[
-        { tool: "search_ledger", counts: [12, 24, 18, 30, 22] },
-        { tool: "send_reminder", counts: [2, 0, 5, 8, 4] },
+    <TokenBudget
+      title="Per-run token budget"
+      limit={40_000}
+      runs={[
+        { id: "r1", label: "#101", tokens: 24_200, model: "Haiku 4.5" },
+        { id: "r2", label: "#102", tokens: 31_800, model: "Sonnet 4.5" },
+        { id: "r3", label: "#103", tokens: 48_900, model: "Sonnet 4.5" },
+        { id: "r4", label: "#104", tokens: 19_400, model: "Haiku 4.5" },
+        { id: "r5", label: "#105", tokens: 53_600, model: "Opus 4.5" },
+        { id: "r6", label: "#106", tokens: 36_100, model: "Sonnet 4.5" },
       ]}
+      onAction={() => {}}
+    />
+    <ToolActivity
+      days={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+      tools={[
+        { name: "search_ledger", counts: [14, 28, 22, 35, 31, 8, 19] },
+        { name: "verify_vat", counts: [9, 16, 18, 21, 24, 4, 12] },
+        { name: "fetch_statement", counts: [6, 12, 11, 15, 14, 2, 9] },
+        { name: "send_reminder", counts: [2, 0, 5, 8, 6, 0, 3] },
+      ]}
+      onAction={() => {}}
     />
   </Stack>
 );

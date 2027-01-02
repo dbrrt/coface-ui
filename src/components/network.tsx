@@ -896,14 +896,13 @@ export function AgentOverlapMap({
             })}
           </div>
 
-          <div className="cf-overlap-center" role="list" aria-label="Conflicts">
+          <div className="cf-overlap-center" role="group" aria-label="Conflicts">
             {validConflicts.map((c) => {
               const isDim = activeHi !== null && activeHi !== c.id;
               return (
                 <button
                   key={c.id}
                   type="button"
-                  role="listitem"
                   className="cf-overlap-badge"
                   data-severity={c.severity}
                   data-dim={isDim || undefined}

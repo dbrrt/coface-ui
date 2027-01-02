@@ -246,7 +246,7 @@ export function AgentStateMachine({
         <div className="cf-card-body"><EmptyState title="No states" /></div>
       ) : (
         <div className="cf-fsm-stage">
-          <div className="cf-fsm-states" role="list" aria-label="States">
+          <div className="cf-fsm-states" role="group" aria-label="States">
             {states.map((st, idx) => {
               const isCur = st.id === current;
               const isDim = hoveredState !== null && hoveredState !== st.id && !validTransitions.some((t) => (t.from === hoveredState && t.to === st.id) || (t.to === hoveredState && t.from === st.id));
@@ -258,7 +258,6 @@ export function AgentStateMachine({
                   key={st.id}
                   ref={(el) => { triggerRefs.current[`s:${st.id}`] = el; }}
                   type="button"
-                  role="listitem"
                   className="cf-fsm-node"
                   data-kind={st.kind ?? "normal"}
                   data-current={isCur || undefined}
@@ -298,7 +297,7 @@ export function AgentStateMachine({
           </div>
 
           {validTransitions.length > 0 && (
-            <div className="cf-fsm-trans" role="list" aria-label="Transitions">
+            <div className="cf-fsm-trans" role="group" aria-label="Transitions">
               {validTransitions.map((tr, i) => {
                 const key = tr.id ?? `${tr.from}-${tr.to}-${i}`;
                 const fromName = states.find((s) => s.id === tr.from)?.label ?? tr.from;
@@ -309,7 +308,6 @@ export function AgentStateMachine({
                     key={key}
                     ref={(el) => { triggerRefs.current[`t:${key}`] = el; }}
                     type="button"
-                    role="listitem"
                     className="cf-fsm-edge"
                     data-loop={tr.from === tr.to || undefined}
                     data-dim={isDim || undefined}
@@ -553,7 +551,7 @@ export function AgentLoop({
       {steps.length === 0 ? (
         <div className="cf-card-body"><EmptyState title="No steps" /></div>
       ) : (
-        <div className="cf-loop-flow" role="list" aria-label="Loop steps">
+        <div className="cf-loop-flow" role="group" aria-label="Loop steps">
           {steps.map((st, idx) => {
             const tok = fmtTokensShort(st.tokens);
             const isSel = selected?.kind === "step" && selected.id === st.id;
@@ -562,7 +560,6 @@ export function AgentLoop({
                 key={st.id}
                 ref={(el) => { stepRefs.current[st.id] = el; }}
                 type="button"
-                role="listitem"
                 className="cf-loop-step"
                 data-status={st.status}
                 aria-expanded={isSel}
@@ -600,7 +597,7 @@ export function AgentLoop({
       )}
 
       {validLoops.length > 0 && (
-        <div className="cf-loop-arcs" role="list" aria-label="Loop backs">
+        <div className="cf-loop-arcs" role="group" aria-label="Loop backs">
           {validLoops.map((l, i) => {
             const key = l.id ?? `${l.from}-${l.to}-${i}`;
             const fromLabel = steps.find((s) => s.id === l.from)?.label ?? l.from;
@@ -610,7 +607,6 @@ export function AgentLoop({
               <button
                 key={key}
                 type="button"
-                role="listitem"
                 className="cf-loop-arc-btn"
                 aria-expanded={isSel}
                 aria-label={`${l.label ?? "Retry"}: ${fromLabel} back to ${toLabel}, ${l.count} ${l.count === 1 ? "time" : "times"}`}
@@ -630,14 +626,13 @@ export function AgentLoop({
       )}
 
       {artifacts.length > 0 && (
-        <div className="cf-loop-artifacts" role="list" aria-label="Artifacts">
+        <div className="cf-loop-artifacts" role="group" aria-label="Artifacts">
           {artifacts.map((art) => {
             const isSel = selected?.kind === "artifact" && selected.id === art.id;
             return (
               <button
                 key={art.id}
                 type="button"
-                role="listitem"
                 className="cf-loop-artifact"
                 aria-expanded={isSel}
                 onClick={() => {
@@ -774,7 +769,7 @@ export function AgentMetroMap({
     >
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <div className="cf-metro-legend" role="list" aria-label="Agent lines">
+        <div className="cf-metro-legend" role="group" aria-label="Agent lines">
           {lines.map((line, li) => {
             const color = line.color ?? METRO_PALETTE[li % METRO_PALETTE.length]!;
             const trainIdx = line.at ? line.stations.indexOf(line.at) : -1;
@@ -783,7 +778,6 @@ export function AgentMetroMap({
               <button
                 key={line.id}
                 type="button"
-                role="listitem"
                 className="cf-metro-line-chip"
                 aria-expanded={selected?.kind === "line" && selected.id === line.id}
                 aria-label={`${line.name} line${line.model ? `, ${line.model}` : ""}${atStation ? ` – at ${atStation}` : ""}, ${Math.max(0, trainIdx + 1)} of ${line.stations.length} stations`}

@@ -1,7 +1,8 @@
 # Design and motion
 
 How Coface UI looks and moves, and the rules for new components. It describes our own CSS in
-[`src/styles`](../src/styles). For the affectUI reference, see the [analysis](analysis/README.md).
+[`src/styles`](../src/styles). For the affectUI reference, see the [analysis](analysis/README.md) and
+the Pro synthesis in [pro-design-color-motion.md](analysis/pro-design-color-motion.md).
 
 ## Principles
 

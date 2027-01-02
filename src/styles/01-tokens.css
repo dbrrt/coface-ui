@@ -97,3 +97,15 @@
 @keyframes cf-appear { from { opacity: 0; } }
 @keyframes cf-pop { from { opacity: 0; transform: scale(0.6); } }
 @keyframes cf-ring { 70%, 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes cf-twinkle { 50% { opacity: 0.25; } }
+
+.cf-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--cf-tone, var(--cf-accent));
+}
+.cf-mark[data-working] rect {
+  animation: cf-twinkle 1.2s ease-in-out infinite;
+  animation-delay: var(--cf-delay, 0ms);
+}

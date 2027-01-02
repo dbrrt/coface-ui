@@ -1,6 +1,6 @@
 # affectUI 1:1 Parity Comparison & Implementation Guidelines
 
-Complete inventory and engineering guidelines for all **207 components** listed under `https://www.affectui.com/components` (51 Free MIT, 156 Pro), compared against `coface-ui` (`148` exported components across `49` files).
+Complete inventory and engineering guidelines for all **209 components** listed under `https://www.affectui.com/components` (51 Free MIT, 158 Pro), compared against `coface-ui` (`src/components/*.tsx` and `src/styles/*.css`). See also [`pro-design-color-motion.md`](pro-design-color-motion.md) for the Pro visual, color, and motion specification.
 
 > **Source & Licensing Note:** Specifications are derived from affectUI's published documentation (`https://www.affectui.com/llms-full.txt`) and `coface-ui`'s source (`src/components/*.tsx`, `src/styles/*.css`). Per `docs/analysis/README.md`, affectUI Pro source code must **not** be copied or ported into an open-source library; 1:1 parity for Pro items means matching public API ergonomics, keyboard/accessibility behavior, motion physics, and visual tokens through clean-room `coface-ui` implementations built on React 19, `@base-ui/react`, and `--cf-*` CSS variables.
 
@@ -963,8 +963,9 @@ Before implementing or updating individual components, align these 8 shared laye
 | 80 | [`message-actions`](https://www.affectui.com/components/message-actions) | Free | Partial | `MessageActions` | `src/components/chat-extra.tsx` |
 | 81 | [`model-picker`](https://www.affectui.com/components/model-picker) | Pro | Partial | `ModelPicker` | `src/components/chat.tsx` |
 | 82 | [`thinking-loader`](https://www.affectui.com/components/thinking-loader) | Free | Partial | `ThinkingIndicator` | `src/components/chat-extra.tsx` |
-| 83 | [`thinking-state`](https://www.affectui.com/components/thinking-state) | Pro | Consolidated | `ThinkingIndicator` | `src/components/chat-extra.tsx` |
+| 83 | [`thinking-state`](https://www.affectui.com/components/thinking-state) | Pro | 1:1 Parity | `ThinkingState` | `src/components/thinking-state.tsx` |
 | 84 | [`writing-assistant`](https://www.affectui.com/components/writing-assistant) | Pro | Partial | `WritingAssistant` | `src/components/authoring.tsx` |
+| 84b | [`quick-chat`](https://www.affectui.com/components/quick-chat) | Pro | 1:1 Parity | `QuickChat` | `src/components/quick-chat.tsx` |
 
 #### AI Answer (`ai-answer`)
 - **Tier:** Pro · **Coface Status:** Partial Parity (`SourcedAnswer` in `src/components/chat.tsx`)
@@ -1095,19 +1096,19 @@ Before implementing or updating individual components, align these 8 shared laye
 | 94 | [`agent-flame-graph`](https://www.affectui.com/components/agent-flame-graph) | Pro | Partial | `FlameGraph` | `src/components/trace.tsx` |
 | 95 | [`agent-fleet`](https://www.affectui.com/components/agent-fleet) | Pro | Consolidated | `AgentTree` | `src/components/tree.tsx` |
 | 96 | [`agent-graph`](https://www.affectui.com/components/agent-graph) | Pro | Missing | — | `src/components/network.tsx` |
-| 97 | [`agent-group`](https://www.affectui.com/components/agent-group) | Pro | Partial | `AgentGroup` | `src/components/group.tsx` |
+| 97 | [`agent-group`](https://www.affectui.com/components/agent-group) | Pro | 1:1 Parity | `AgentGroup` | `src/components/group.tsx` |
 | 98 | [`agent-handoff`](https://www.affectui.com/components/agent-handoff) | Pro | Partial | `HandoffTrail` | `src/components/handoff.tsx` |
 | 99 | [`agent-health-card`](https://www.affectui.com/components/agent-health-card) | Pro | Partial | `AgentHealth` | `src/components/health.tsx` |
 | 100 | [`agent-inbox`](https://www.affectui.com/components/agent-inbox) | Pro | Partial | `AgentInbox` | `src/components/inbox.tsx` |
 | 101 | [`agent-incident-card`](https://www.affectui.com/components/agent-incident-card) | Pro | Partial | `IncidentCard` | `src/components/incident.tsx` |
-| 102 | [`agent-island`](https://www.affectui.com/components/agent-island) | Pro | Partial | `AgentIsland` | `src/components/run-live.tsx` |
+| 102 | [`agent-island`](https://www.affectui.com/components/agent-island) | Pro | 1:1 Parity | `AgentIsland` | `src/components/run-live.tsx` |
 | 103 | [`agent-issue-stack`](https://www.affectui.com/components/agent-issue-stack) | Pro | Missing | — | `src/components/tasks.tsx` |
 | 104 | [`agent-lanes`](https://www.affectui.com/components/agent-lanes) | Pro | Partial | `AgentLanes` | `src/components/lanes.tsx` |
 | 105 | [`agent-ledger`](https://www.affectui.com/components/agent-ledger) | Pro | Partial | `ChangeLedger` | `src/components/ledger.tsx` |
 | 106 | [`agent-loop`](https://www.affectui.com/components/agent-loop) | Pro | Missing | — | `src/components/flow.tsx` |
 | 107 | [`agent-mailroom`](https://www.affectui.com/components/agent-mailroom) | Pro | Missing | — | `src/components/routing-evals.tsx` |
 | 108 | [`agent-metro-map`](https://www.affectui.com/components/agent-metro-map) | Pro | Missing | — | `src/components/flow.tsx` |
-| 109 | [`agent-monitor`](https://www.affectui.com/components/agent-monitor) | Pro | Partial | `AgentMonitor` | `src/components/monitor.tsx` |
+| 109 | [`agent-monitor`](https://www.affectui.com/components/agent-monitor) | Pro | 1:1 Parity | `AgentMonitor` | `src/components/monitor.tsx` |
 | 110 | [`agent-observability-stack`](https://www.affectui.com/components/agent-observability-stack) | Pro | Missing | — | `src/components/observability-extra.tsx` |
 | 111 | [`agent-org-chart`](https://www.affectui.com/components/agent-org-chart) | Pro | Missing | — | `src/components/tree.tsx` |
 | 112 | [`agent-overlap-map`](https://www.affectui.com/components/agent-overlap-map) | Pro | Missing | — | `src/components/network.tsx` |
@@ -1123,11 +1124,12 @@ Before implementing or updating individual components, align these 8 shared laye
 | 122 | [`agent-task-card`](https://www.affectui.com/components/agent-task-card) | Pro | Partial | `TaskCard` | `src/components/tasks.tsx` |
 | 123 | [`agent-task-log`](https://www.affectui.com/components/agent-task-log) | Pro | Partial | `TaskColumn` | `src/components/tasks.tsx` |
 | 124 | [`agent-task-queue`](https://www.affectui.com/components/agent-task-queue) | Pro | Consolidated | `WorkQueue` | `src/components/queue.tsx` |
-| 125 | [`agent-time-split`](https://www.affectui.com/components/agent-time-split) | Pro | Partial | `AgentTimeSplit` | `src/components/observability-extra.tsx` |
+| 125 | [`agent-time-split`](https://www.affectui.com/components/agent-time-split) | Pro | 1:1 Parity | `AgentTimeSplit` | `src/components/observability-extra.tsx` |
 | 126 | [`agent-timing`](https://www.affectui.com/components/agent-timing) | Pro | Missing | — | `src/components/lanes.tsx` |
 | 127 | [`agent-trail`](https://www.affectui.com/components/agent-trail) | Pro | Missing | — | `src/components/activity.tsx` |
 | 128 | [`agent-tree`](https://www.affectui.com/components/agent-tree) | Pro | Partial | `AgentTree` | `src/components/tree.tsx` |
-| 129 | [`agent-workbench`](https://www.affectui.com/components/agent-workbench) | Pro | Consolidated | `AgentNetwork` | `src/components/network.tsx` |
+| 128b | [`agent-vitals`](https://www.affectui.com/components/agent-vitals) | Pro | 1:1 Parity | `AgentVitals` (`AgentScore`) | `src/components/agent-vitals.tsx` |
+| 129 | [`agent-workbench`](https://www.affectui.com/components/agent-workbench) | Pro | 1:1 Parity | `AgentWorkbench` | `src/components/agent-workbench.tsx` |
 | 130 | [`approval-card`](https://www.affectui.com/components/approval-card) | Pro | Partial | `ApprovalCard` | `src/components/agents.tsx` |
 | 131 | [`approval-gates`](https://www.affectui.com/components/approval-gates) | Pro | Partial | `ApprovalQueue` | `src/components/governance.tsx` |
 | 132 | [`autonomy-dial`](https://www.affectui.com/components/autonomy-dial) | Pro | Partial | `AutonomyControl` | `src/components/review.tsx` |
@@ -1138,10 +1140,10 @@ Before implementing or updating individual components, align these 8 shared laye
 | 137 | [`case-model`](https://www.affectui.com/components/case-model) | Pro | Missing | — | `src/components/flow.tsx` |
 | 138 | [`collaboration-stream`](https://www.affectui.com/components/collaboration-stream) | Pro | Missing | — | `src/components/activity.tsx` |
 | 139 | [`commit-trail`](https://www.affectui.com/components/commit-trail) | Pro | Missing | — | `src/components/history.tsx` |
-| 140 | [`computer-use`](https://www.affectui.com/components/computer-use) | Pro | Partial | `SessionBrowser` | `src/components/run-live.tsx` |
+| 140 | [`computer-use`](https://www.affectui.com/components/computer-use) | Pro | 1:1 Parity | `ComputerUse` (`SessionBrowser`) | `src/components/run-live.tsx` |
 | 141 | [`confidence-gate`](https://www.affectui.com/components/confidence-gate) | Pro | Partial | `ConfidenceGate` | `src/components/governance.tsx` |
 | 142 | [`conflict-radar`](https://www.affectui.com/components/conflict-radar) | Pro | Partial | `ConflictRadar` | `src/components/governance.tsx` |
-| 143 | [`context-compaction`](https://www.affectui.com/components/context-compaction) | Pro | Partial | `ContextCompaction` | `src/components/observability-extra.tsx` |
+| 143 | [`context-compaction`](https://www.affectui.com/components/context-compaction) | Pro | 1:1 Parity | `ContextCompaction` | `src/components/observability-extra.tsx` |
 | 144 | [`context-map`](https://www.affectui.com/components/context-map) | Pro | Missing | — | `src/components/memory.tsx` |
 | 145 | [`context-relay`](https://www.affectui.com/components/context-relay) | Pro | Missing | — | `src/components/handoff.tsx` |
 | 146 | [`context-window`](https://www.affectui.com/components/context-window) | Pro | Partial | `ContextUsage` | `src/components/memory.tsx` |
@@ -1152,7 +1154,7 @@ Before implementing or updating individual components, align these 8 shared laye
 | 151 | [`decision-pipeline`](https://www.affectui.com/components/decision-pipeline) | Pro | Missing | — | `src/components/routing-evals.tsx` |
 | 152 | [`decision-table`](https://www.affectui.com/components/decision-table) | Pro | Partial | `DecisionMatrix` | `src/components/routing-evals.tsx` |
 | 153 | [`decision-tree`](https://www.affectui.com/components/decision-tree) | Pro | Missing | — | `src/components/routing-evals.tsx` |
-| 154 | [`deep-research-progress`](https://www.affectui.com/components/deep-research-progress) | Pro | Partial | `ResearchProgress` | `src/components/run-live.tsx` |
+| 154 | [`deep-research-progress`](https://www.affectui.com/components/deep-research-progress) | Pro | 1:1 Parity | `DeepResearchProgress` (`ResearchProgress`) | `src/components/run-live.tsx` |
 | 155 | [`delegate-board`](https://www.affectui.com/components/delegate-board) | Pro | Missing | — | `src/components/scheduling.tsx` |
 | 156 | [`diff-timeline`](https://www.affectui.com/components/diff-timeline) | Pro | Missing | — | `src/components/observability-extra.tsx` |
 | 157 | [`extraction-review`](https://www.affectui.com/components/extraction-review) | Pro | Partial | `ExtractionReview` | `src/components/governance.tsx` |
@@ -1166,7 +1168,7 @@ Before implementing or updating individual components, align these 8 shared laye
 | 165 | [`handoff-swimlanes`](https://www.affectui.com/components/handoff-swimlanes) | Pro | Consolidated | `AgentLanes` | `src/components/lanes.tsx` |
 | 166 | [`inline-diff`](https://www.affectui.com/components/inline-diff) | Pro | Partial | `InlineDiff` | `src/components/authoring.tsx` |
 | 167 | [`judge-bracket`](https://www.affectui.com/components/judge-bracket) | Pro | Missing | — | `src/components/routing-evals.tsx` |
-| 168 | [`latency-range`](https://www.affectui.com/components/latency-range) | Pro | Partial | `LatencyRange` | `src/components/observability-extra.tsx` |
+| 168 | [`latency-range`](https://www.affectui.com/components/latency-range) | Pro | 1:1 Parity | `LatencyRange` | `src/components/observability-extra.tsx` |
 | 169 | [`mail-compose`](https://www.affectui.com/components/mail-compose) | Pro | Partial | `EmailComposer` | `src/components/authoring.tsx` |
 | 170 | [`memory-graph`](https://www.affectui.com/components/memory-graph) | Pro | Missing | — | `src/components/memory.tsx` |
 | 171 | [`memory-panel`](https://www.affectui.com/components/memory-panel) | Pro | Partial | `MemoryPanel` | `src/components/memory.tsx` |
@@ -1181,25 +1183,25 @@ Before implementing or updating individual components, align these 8 shared laye
 | 180 | [`prompt-history`](https://www.affectui.com/components/prompt-history) | Pro | Consolidated | `BranchHistory` | `src/components/routing-evals.tsx` |
 | 181 | [`rate-limit-planner`](https://www.affectui.com/components/rate-limit-planner) | Pro | Missing | — | `src/components/scheduling.tsx` |
 | 182 | [`reasoning-summary`](https://www.affectui.com/components/reasoning-summary) | Pro | Partial | `ReasoningSummary` | `src/components/chat-extra.tsx` |
-| 183 | [`repo-map`](https://www.affectui.com/components/repo-map) | Pro | Partial | `RepoMap` | `src/components/observability-extra.tsx` |
+| 183 | [`repo-map`](https://www.affectui.com/components/repo-map) | Pro | 1:1 Parity | `RepoMap` | `src/components/observability-extra.tsx` |
 | 184 | [`rerank-list`](https://www.affectui.com/components/rerank-list) | Pro | Missing | — | `src/components/routing-evals.tsx` |
 | 185 | [`response-stream`](https://www.affectui.com/components/response-stream) | Pro | Partial | `ResponseStream` | `src/components/chat-extra.tsx` |
 | 186 | [`review-center`](https://www.affectui.com/components/review-center) | Pro | Partial | `ReviewCenter` | `src/components/governance.tsx` |
 | 187 | [`rewind-branches`](https://www.affectui.com/components/rewind-branches) | Pro | Consolidated | `RunHistory` | `src/components/history.tsx` |
 | 188 | [`root-cause-tree`](https://www.affectui.com/components/root-cause-tree) | Pro | Partial | `RootCauseTree` | `src/components/routing-evals.tsx` |
 | 189 | [`run-controls`](https://www.affectui.com/components/run-controls) | Pro | Consolidated | `ResponseStream` | `src/components/chat-extra.tsx` |
-| 190 | [`run-transit`](https://www.affectui.com/components/run-transit) | Pro | Partial | `RunTransit` | `src/components/run-live.tsx` |
+| 190 | [`run-transit`](https://www.affectui.com/components/run-transit) | Pro | 1:1 Parity | `RunTransit` | `src/components/run-live.tsx` |
 | 191 | [`run-window`](https://www.affectui.com/components/run-window) | Pro | Missing | — | `src/components/scheduling.tsx` |
-| 192 | [`running-now`](https://www.affectui.com/components/running-now) | Pro | Partial | `RunningNow` | `src/components/run-live.tsx` |
+| 192 | [`running-now`](https://www.affectui.com/components/running-now) | Pro | 1:1 Parity | `RunningNow` | `src/components/run-live.tsx` |
 | 193 | [`scheduled-runs`](https://www.affectui.com/components/scheduled-runs) | Pro | Partial | `ScheduledRuns` | `src/components/scheduling.tsx` |
 | 194 | [`self-review-loop`](https://www.affectui.com/components/self-review-loop) | Pro | Partial | `EvalLoop` | `src/components/routing-evals.tsx` |
 | 195 | [`source-map`](https://www.affectui.com/components/source-map) | Pro | Missing | — | `src/components/governance.tsx` |
 | 196 | [`taint-flow`](https://www.affectui.com/components/taint-flow) | Pro | Missing | — | `src/components/governance.tsx` |
 | 197 | [`threat-model`](https://www.affectui.com/components/threat-model) | Pro | Missing | — | `src/components/governance.tsx` |
-| 198 | [`token-budget`](https://www.affectui.com/components/token-budget) | Pro | Partial | `TokenBudget` | `src/components/observability-extra.tsx` |
+| 198 | [`token-budget`](https://www.affectui.com/components/token-budget) | Pro | 1:1 Parity | `TokenBudget` | `src/components/observability-extra.tsx` |
 | 199 | [`token-flow`](https://www.affectui.com/components/token-flow) | Pro | Missing | — | `src/components/observability-extra.tsx` |
 | 200 | [`tool-access-map`](https://www.affectui.com/components/tool-access-map) | Pro | Missing | — | `src/components/network.tsx` |
-| 201 | [`tool-activity`](https://www.affectui.com/components/tool-activity) | Pro | Partial | `ToolActivity` | `src/components/observability-extra.tsx` |
+| 201 | [`tool-activity`](https://www.affectui.com/components/tool-activity) | Pro | 1:1 Parity | `ToolActivity` | `src/components/observability-extra.tsx` |
 | 202 | [`tool-call-card`](https://www.affectui.com/components/tool-call-card) | Free | Partial | `ToolCallCard` | `src/components/agents.tsx` |
 | 203 | [`tool-call-lens`](https://www.affectui.com/components/tool-call-lens) | Pro | Missing | — | `src/components/trace.tsx` |
 | 204 | [`tool-calls-network`](https://www.affectui.com/components/tool-calls-network) | Pro | Missing | — | `src/components/trace.tsx` |
@@ -1331,7 +1333,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Who started whom, with status and cost per sub-agent – use Agent Tree; When things happened, in time order – use Agent Lanes; One agent's single tool call in detail – use Tool Call Card; Graphs with dozens of agents – the orbits are made for a handful of agents and up to a dozen tools.
 
 #### Agent Group (`agent-group`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`AgentGroup` in `src/components/group.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`AgentGroup` in `src/components/group.tsx`)
 - **Purpose:** A lead agent and its subagents as a small pill of logos that unfolds into the group – what each one was handed, who is at work and the last message between them
 - **API & Props Parity (11 documented props):**
   - *Aligned:* `title`, `lead`, `message`, `onOpenChange`, `className`
@@ -1386,7 +1388,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Several agents side by side – use Agent Fleet or Agent Monitor; Finding the cause among many – use Root Cause Tree; One failed tool call in detail – use Tool Call Lens.
 
 #### Agent Island (`agent-island`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`AgentIsland` in `src/components/run-live.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`AgentIsland` in `src/components/run-live.tsx`)
 - **Purpose:** What an agent is doing right now as a small pill that changes shape with every step and opens into a panel with the last steps, Pause and Stop
 - **API & Props Parity (14 documented props):**
   - *Aligned:* `agent`, `status`, `onStop`, `className`
@@ -1451,7 +1453,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: One agent's states and how often it moved between them – use Agent State Machine; Who does what when, lane by lane – use Handoff Swimlanes; Every message and tool call in order – use Agent Sequence.
 
 #### Agent Monitor (`agent-monitor`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`AgentMonitor` in `src/components/monitor.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`AgentMonitor` in `src/components/monitor.tsx`)
 - **Purpose:** One agent at work, as a card – its current step with a clock and the bill so far, the finished steps with each tool's logo, and the exact command when it needs your OK
 - **API & Props Parity (19 documented props):**
   - *Aligned:* `agent`, `steps`, `cost`, `className`
@@ -1612,7 +1614,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Many workers pulling from one backlog, with throughput and failures – use Agent Queue; Jobs waiting for a person to approve – use Approval Gates; Issues your agents found or are working on, shown one at a time – use Agent Issue Stack.
 
 #### Agent Time Split (`agent-time-split`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`AgentTimeSplit` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`AgentTimeSplit` in `src/components/observability-extra.tsx`)
 - **Purpose:** Where an agent's time went – working, tool calls, waiting on you and idle – as a strip of thin ticks under the total, with every part's time and share below
 - **API & Props Parity (8 documented props):**
   - *Aligned:* `title`, `className`
@@ -1754,7 +1756,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: The change itself, line by line – use Inline Diff or Diff Timeline; The steps an agent works through, not what it committed – use Agent Trail; A full branch graph with many parallel lines and cross merges – this shows one branch and the branches merged into it.
 
 #### Computer Use (`computer-use`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`SessionBrowser` in `src/components/run-live.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`ComputerUse` / `SessionBrowser` in `src/components/run-live.tsx`)
 - **Purpose:** An agent working in a browser while you watch – its cursor glides from field to field, the step it is on shimmers below, and Take over hands you the screen
 - **API & Props Parity (13 documented props):**
   - *Aligned:* `agent`, `url`, `status`, `className`
@@ -1787,7 +1789,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: When the agents try the same task and the best one simply wins – use Parallel Attempts; When the timeline matters – use Agent Lanes; For a single agent's changes – use Agent Ledger.
 
 #### Context Compaction (`context-compaction`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`ContextCompaction` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`ContextCompaction` in `src/components/observability-extra.tsx`)
 - **Purpose:** An agent's context window filling up and being compacted – a bar of slices as wide as their tokens, folding into one summary row, or by hand with Compact now
 - **API & Props Parity (9 documented props):**
   - *Aligned:* `limit`, `title`, `className`
@@ -1891,7 +1893,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Reviewing finished work – a diff, an email, a refund – one item after another: use Review Center; One action that only needs a yes or no, with a countdown – use Approval Card; A few quick questions with two answers each – use Decision Inbox; An agent asking for access to a tool or scope – use Permission Request.
 
 #### Deep Research Progress (`deep-research-progress`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`ResearchProgress` in `src/components/run-live.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`DeepResearchProgress` / `ResearchProgress` in `src/components/run-live.tsx`)
 - **Purpose:** An agent researching a question – the sources it finds on the left, the report taking shape section by section on the right, a line running from each source to the section it feeds
 - **API & Props Parity (11 documented props):**
   - *Aligned:* `sources`, `sections`, `className`
@@ -2029,7 +2031,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Several attempts running at once, without a judge comparing them – use Parallel Attempts; Trying models one after another until one works – use Fallback Chain; Comparing many cells of work at a glance – use Fan-out Grid.
 
 #### Latency Range (`latency-range`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`LatencyRange` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`LatencyRange` in `src/components/observability-extra.tsx`)
 - **Purpose:** How fast an agent answers, hour by hour, like a blood-pressure chart – every hour as a bar from p50 to p95, pink above the target, the latest large and in blue
 - **API & Props Parity (7 documented props):**
   - *Aligned:* `title`, `className`
@@ -2181,7 +2183,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: A live "thinking…" line while the answer streams – use Thinking State; Every span of a run with its nesting and timing – use Trace Waterfall; Where a run's money went, step by step – use Cost Waterfall.
 
 #### Repo Map (`repo-map`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`RepoMap` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`RepoMap` in `src/components/observability-extra.tsx`)
 - **Purpose:** A codebase as a treemap with coding agents working on it – every file a tile as large as its lines, each agent hopping from file to file and coloring what it edits
 - **API & Props Parity (7 documented props):**
   - *Aligned:* `className`
@@ -2257,7 +2259,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: A long conversation history – this shows the current turn; pair it with your own message list; Steering a multi-step plan – Agent Steering shows the plan and where a note lands in it.
 
 #### Run Transit (`run-transit`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`RunTransit` in `src/components/run-live.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`RunTransit` in `src/components/run-live.tsx`)
 - **Purpose:** An agent carrying a job from one place to another like a flight on its way – where it comes from, where it goes, the time left and a bar its pixel mark rides on
 - **API & Props Parity (10 documented props):**
   - *Aligned:* `title`, `className`
@@ -2276,7 +2278,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: A list of upcoming runs – use Scheduled Runs; How far one run is – use Run Transit.
 
 #### Running Now (`running-now`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`RunningNow` in `src/components/run-live.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`RunningNow` in `src/components/run-live.tsx`)
 - **Purpose:** A live status of background agent tasks for a header or sidebar – one quiet pill that opens into the tasks with their steps, Pause and Resume, and Open on the ones waiting for you
 - **API & Props Parity (10 documented props):**
   - *Aligned:* `tasks`, `className`
@@ -2333,7 +2335,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: The steps of one run over time – use Trace Waterfall or Agent Timing; Which MCP servers and tools an agent can reach – use Agent Graph; Policies an agent's actions are checked against – use Guardrail Funnel.
 
 #### Token Budget (`token-budget`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`TokenBudget` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`TokenBudget` in `src/components/observability-extra.tsx`)
 - **Purpose:** How many tokens an agent's runs take against a limit – the average per run large, every run as a bar in its model's color, the part above the limit in pink
 - **API & Props Parity (8 documented props):**
   - *Aligned:* `className`
@@ -2360,7 +2362,7 @@ Before implementing or updating individual components, align these 8 shared laye
 - **Scope Guardrails:** Avoid when: Who started whom – use Agent Tree; Agents calling each other and their tools as one network – use Agent Graph; A single call with its arguments and result in a chat – use Tool Call Card.
 
 #### Tool Activity (`tool-activity`)
-- **Tier:** Pro · **Coface Status:** Partial Parity (`ToolActivity` in `src/components/observability-extra.tsx`)
+- **Tier:** Pro · **Coface Status:** 1:1 Parity (`ToolActivity` in `src/components/observability-extra.tsx`)
 - **Purpose:** Which tools an agent used, day by day, as a field of dots – each lights up in its tool's color, the stronger the busier, with today's calls and the total on top
 - **API & Props Parity (7 documented props):**
   - *Aligned:* `days`, `title`, `className`

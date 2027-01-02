@@ -1,0 +1,259 @@
+/* Run Controls: grey tray, fixed-height run panel, queued strip, composer with mode & permissions */
+
+.cf-rc {
+  container-type: inline-size;
+  container-name: cf-rc;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border-radius: calc(var(--cf-radius) + 2px);
+  background: var(--cf-canvas);
+  box-shadow: var(--cf-shadow);
+}
+
+.cf-rc-panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 224px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  overflow: hidden;
+}
+
+.cf-rc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 0.5px solid var(--cf-line);
+}
+
+.cf-rc-agent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.cf-rc-agent-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: var(--cf-text);
+  color: var(--cf-ink);
+}
+
+.cf-rc-panel-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.cf-rc-scroll {
+  overflow-y: auto;
+  padding: 12px;
+  min-height: 0;
+}
+.cf-rc-scroll:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: -2px; }
+
+.cf-rc-quiet {
+  margin: 0;
+  padding: 24px 8px;
+  text-align: center;
+}
+
+@keyframes cf-rc-rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.cf-rc-turn {
+  display: grid;
+  gap: 10px;
+  animation: cf-rc-rise 220ms var(--cf-ease) both;
+}
+
+.cf-rc-prompt {
+  display: flex;
+  justify-content: flex-end;
+}
+.cf-rc-prompt-bubble {
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: calc(var(--cf-radius) - 1px);
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+  font-size: var(--cf-text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cf-rc-answer {
+  font-size: var(--cf-text);
+  line-height: 1.55;
+  color: var(--cf-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@keyframes cf-rc-steer-drop {
+  from { opacity: 0; transform: translateY(-5px); }
+}
+
+.cf-rc-steer {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 5px 8px;
+  border-radius: var(--cf-radius-sm);
+  background: color-mix(in srgb, var(--cf-accent) 9%, var(--cf-surface));
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--cf-accent) 30%, var(--cf-line-hover));
+  font-size: var(--cf-text-sm);
+  animation: cf-rc-steer-drop 220ms var(--cf-ease) both;
+}
+.cf-rc-steer-tag {
+  flex: none;
+  font-weight: 500;
+  color: var(--cf-accent);
+}
+.cf-rc-steer-text {
+  min-width: 0;
+  color: var(--cf-ink);
+  overflow-wrap: anywhere;
+}
+
+.cf-rc-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 2px;
+  border-radius: 1px;
+  background: var(--cf-accent);
+  vertical-align: -0.15em;
+  animation: cf-pulse 1.1s ease-in-out infinite;
+}
+
+/* Queue strip on the tray */
+.cf-rc-queue {
+  display: grid;
+  gap: 4px;
+  padding: 0 2px;
+}
+.cf-rc-queue-head {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+.cf-rc-queue-list {
+  display: grid;
+  gap: 4px;
+  max-height: 136px; /* ~4 queued rows before scrolling */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.cf-rc-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 2px 4px 2px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  animation: cf-rc-rise 200ms var(--cf-ease) both;
+}
+.cf-rc-queue-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cf-text-sm);
+  color: var(--cf-ink);
+}
+
+/* Composer */
+.cf-rc-composer {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  transition: box-shadow var(--cf-speed);
+}
+.cf-rc-composer:focus-within {
+  box-shadow: 0 0 0 1.5px var(--cf-accent);
+}
+
+.cf-rc-textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cf-ink);
+  font: var(--cf-text)/1.45 var(--cf-font);
+  resize: none;
+}
+.cf-rc-textarea::placeholder { color: var(--cf-ink-muted); }
+.cf-rc-textarea:focus { outline: none; }
+
+.cf-rc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-rc-toolbar-start,
+.cf-rc-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cf-rc-toolbar-end {
+  animation: cf-appear 160ms var(--cf-ease);
+}
+
+.cf-rc-perm-trigger { gap: 5px; color: var(--cf-ink-muted); }
+.cf-rc-perm-trigger:hover { color: var(--cf-ink); }
+.cf-rc-perm-trigger[data-danger] {
+  background: color-mix(in srgb, var(--cf-danger) 10%, var(--cf-surface));
+  color: var(--cf-danger);
+}
+.cf-rc-perm-menu { min-width: 220px; }
+.cf-rc-perm-option { display: grid; gap: 1px; }
+
+.cf-rc-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cf-rc-context[data-warn] { color: var(--cf-warning); }
+.cf-rc-context-arc { transition: stroke-dashoffset 280ms var(--cf-ease); }
+
+.cf-rc-esc-hint { display: inline-flex; margin-inline-start: 2px; opacity: 0.85; }
+
+@media (pointer: coarse) {
+  .cf-rc-esc-hint { display: none; }
+}
+
+@container cf-rc (max-width: 419px) {
+  .cf-rc-perm-label,
+  .cf-rc-perm-caret,
+  .cf-rc-context-pct {
+    display: none;
+  }
+}

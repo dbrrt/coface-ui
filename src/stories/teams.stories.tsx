@@ -51,7 +51,7 @@ Findings.storyName = "Agent Findings";
 export const Group = () => (
   <Stack width={440}>
     <AgentGroup
-      title="Spring catalogue" defaultOpen
+      title="Spring catalogue" defaultOpen maxLogos={3}
       lead={{ id: "lead", name: "Catalogue agent", task: "Plans and checks the work" }}
       members={[
         { id: "photo", name: "Photo agent", task: "Pick one photo per product", status: "done" },

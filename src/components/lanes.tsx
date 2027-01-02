@@ -515,7 +515,7 @@ export function AgentTiming({
                   <Avatar name={p.name} kind={p.kind ?? "agent"} size={22} decorative />
                   <span>{p.name}</span>
                 </div>
-                <div className="cf-timing-track" role="list" aria-label={p.name}>
+                <div className="cf-timing-track" role="group" aria-label={p.name}>
                   <span className="cf-timing-base" aria-hidden="true" />
                   {pSegs.map((seg) => {
                     const segEnd = seg.end ?? now ?? seg.start + 1;
@@ -528,7 +528,6 @@ export function AgentTiming({
                         key={seg.key}
                         ref={(el) => { segRefs.current[seg.key] = el; }}
                         type="button"
-                        role="listitem"
                         tabIndex={(focusKey ?? indexedSegments[0]?.key) === seg.key ? 0 : -1}
                         className="cf-timing-seg"
                         data-state={seg.state}

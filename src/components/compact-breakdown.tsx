@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
-import { useControlled } from "../lib/hooks.js";
+import { ROLL_MS, useControlled, useRolling } from "../lib/hooks.js";
 import { SegmentedControl } from "./navigation.js";
 import { Badge } from "./status.js";
 
@@ -38,55 +38,9 @@ export interface CompactBreakdownProps {
 }
 
 const BIG = "total";
-const DURATION = 420;
 const idOf = (item: BreakdownItem) => item.id ?? item.label;
 const partKey = (id: string) => `part:${id}`;
-const places = (n: number) => (String(n).split(".")[1] ?? "").length;
 const prefersReduced = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-
-/** Rolls all numbers to their targets together. A number without a target rolls to 0 and is dropped. */
-function useRolling(targets: Map<string, number>): Map<string, number> {
-  const [shown, setShown] = useState(targets);
-  const current = useRef(targets);
-  const key = JSON.stringify([...targets]);
-
-  useEffect(() => {
-    const from = current.current;
-    if (JSON.stringify([...from]) === key) return;
-    const put = (next: Map<string, number>) => {
-      current.current = next;
-      setShown(next);
-    };
-    if (prefersReduced()) {
-      put(targets);
-      return;
-    }
-    // Timed from the first frame: performance.now() can run on another clock than the frames, as in jsdom.
-    let start: number | undefined;
-    let frame = requestAnimationFrame(function tick(now) {
-      start ??= now;
-      const t = (now - start) / DURATION;
-      if (t >= 1) {
-        put(targets);
-        return;
-      }
-      const eased = 1 - (1 - t) ** 3;
-      const next = new Map<string, number>();
-      for (const name of new Set([...targets.keys(), ...from.keys()])) {
-        const a = from.get(name) ?? 0;
-        const b = targets.get(name) ?? 0;
-        // Whole numbers stay whole on the way.
-        next.set(name, Number((a + (b - a) * eased).toFixed(Math.min(2, places(b)))));
-      }
-      put(next);
-      frame = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(frame);
-    // The key stands for the targets, which are a new map on every render.
-  }, [key]);
-
-  return shown;
-}
 
 /** One total split into ranked parts. Numbers, bar and rows move together when the period changes. */
 export function CompactBreakdown({
@@ -136,7 +90,7 @@ export function CompactBreakdown({
     if (before.size === 0 || prefersReduced()) return;
     for (const [id, node] of rows.current) {
       const moved = (before.get(id) ?? node.offsetTop) - node.offsetTop;
-      if (moved !== 0) node.animate?.([{ transform: `translateY(${moved}px)` }, { transform: "none" }], { duration: DURATION, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      if (moved !== 0) node.animate?.([{ transform: `translateY(${moved}px)` }, { transform: "none" }], { duration: ROLL_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     }
   }, [ranking]);
 

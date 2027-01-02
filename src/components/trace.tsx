@@ -338,16 +338,16 @@ export function ToolCallsNetwork({
 
       <div className="cf-net-body" data-open={selectedCall ? "true" : undefined}>
         <div className="cf-net-grid-wrap">
-          <div className="cf-net-cols" role="row">
-            <button type="button" className="cf-net-col" aria-sort={sortBy === "start" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => toggleSort("start")}>
-              Call
+          <div className="cf-net-cols" role="group" aria-label="Sort calls">
+            <button type="button" className="cf-net-col" aria-pressed={sortBy === "start"} onClick={() => toggleSort("start")}>
+              Call{sortBy === "start" && <span className="cf-sr-only">, {sortDir === "asc" ? "ascending" : "descending"}</span>}
             </button>
             <span className="cf-net-col cf-net-col-agent">Agent</span>
-            <button type="button" className="cf-net-col" aria-sort={sortBy === "status" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => toggleSort("status")}>
-              Status
+            <button type="button" className="cf-net-col" aria-pressed={sortBy === "status"} onClick={() => toggleSort("status")}>
+              Status{sortBy === "status" && <span className="cf-sr-only">, {sortDir === "asc" ? "ascending" : "descending"}</span>}
             </button>
-            <button type="button" className="cf-net-col" aria-sort={sortBy === "duration" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => toggleSort("duration")}>
-              Waterfall
+            <button type="button" className="cf-net-col" aria-pressed={sortBy === "duration"} onClick={() => toggleSort("duration")}>
+              Waterfall{sortBy === "duration" && <span className="cf-sr-only">, {sortDir === "asc" ? "ascending" : "descending"}</span>}
             </button>
           </div>
 
