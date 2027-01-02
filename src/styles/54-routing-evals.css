@@ -1,0 +1,1338 @@
+/* ==========================================================================
+   54 — Routing, Evaluation, Consensus & Retrieval Suites (routing-evals.tsx)
+   affectUI zero-border hairline craft, tabular numerals & motion choreography
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. DecisionTree (.cf-dtree*)
+   -------------------------------------------------------------------------- */
+.cf-dtree {
+  overflow: visible;
+}
+.cf-dtree-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) 1px minmax(260px, 1.25fr);
+  gap: 16px;
+  padding: 16px;
+}
+.cf-dtree-question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cf-dtree-prompt {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--cf-ink);
+}
+.cf-dtree-question p.cf-muted {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.cf-dtree-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cf-success) 12%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-success) 38%, transparent);
+  color: var(--cf-success);
+  font-size: 12px;
+  font-weight: 550;
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-dtree-outcome svg {
+  width: 13px;
+  height: 13px;
+}
+.cf-dtree-rail {
+  background: var(--cf-line);
+}
+.cf-dtree-branches {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.cf-dtree-branch {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  transition:
+    background var(--cf-speed-fast) var(--cf-ease),
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-dtree-branch[data-pick="true"] {
+  background: color-mix(in srgb, var(--cf-accent) 4.5%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-accent) 34%, transparent);
+}
+.cf-dtree-branch[data-highlighted="true"] {
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-dtree-branch[data-dimmed="true"] {
+  opacity: 0.55;
+}
+.cf-dtree-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-dtree-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cf-dtree-btn-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.cf-dtree-effects {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 26px;
+  list-style: none;
+}
+.cf-dtree-effect {
+  position: relative;
+  color: var(--cf-ink-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cf-dtree-effect::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: -11px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cf-ink-faint);
+}
+.cf-dtree-flag-wrap {
+  position: relative;
+  display: inline-block;
+}
+.cf-dtree-flag {
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cf-warning) 15%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-warning) 40%, transparent);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cf-dtree-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 9px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow-pop);
+  color: var(--cf-ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+  animation: cf-appear 140ms var(--cf-ease);
+}
+.cf-dtree-other {
+  background: transparent;
+}
+.cf-dtree-other-box {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-dtree-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.cf-dtree-textarea:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
+   2. JudgeBracket (.cf-bracket*)
+   -------------------------------------------------------------------------- */
+.cf-bracket {
+  overflow: hidden;
+}
+.cf-bracket-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
+  gap: 16px;
+  padding: 16px;
+  overflow-x: auto;
+}
+.cf-bracket-round {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cf-bracket-round-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cf-ink-muted);
+}
+.cf-bracket-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 10px;
+}
+.cf-bracket-match {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-bracket-match:hover {
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+}
+.cf-bracket-match[data-judging="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 48%, transparent);
+}
+.cf-bracket-match[data-selected="true"] {
+  background: color-mix(in srgb, var(--cf-accent) 5%, var(--cf-subtle));
+  box-shadow:
+    inset 0 0 0 1px var(--cf-accent),
+    0 2px 6px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.25));
+}
+.cf-bracket-seed {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: calc(var(--cf-radius) - 3px);
+  background: var(--cf-surface);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-bracket-seed[data-win="true"] {
+  font-weight: 600;
+  color: var(--cf-ink);
+}
+.cf-bracket-seed[data-win="true"] svg:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--cf-success);
+}
+.cf-bracket-seed[data-lose="true"] {
+  opacity: 0.56;
+}
+.cf-bracket-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-bracket-detail {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 0.5px solid var(--cf-line);
+  background: var(--cf-subtle);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-bracket-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.cf-bracket-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.cf-bracket-pane {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+}
+.cf-bracket-pane[data-win="true"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cf-success) 45%, transparent),
+    0 1px 3px rgb(0 0 0 / 0.04);
+}
+.cf-bracket-pane[data-lose="true"] {
+  opacity: 0.78;
+}
+.cf-bracket-output {
+  margin: 0;
+  color: var(--cf-ink-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------------------
+   3. AgentMailroom (.cf-mailroom*)
+   -------------------------------------------------------------------------- */
+.cf-mailroom {
+  position: relative;
+  overflow: hidden;
+}
+.cf-mailroom-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 0.9fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid var(--cf-line);
+}
+.cf-mailroom-inbox,
+.cf-mailroom-you,
+.cf-mailroom-dispatcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-mailroom-dispatcher[data-active="true"] {
+  background: color-mix(in srgb, var(--cf-accent) 5%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 34%, transparent);
+}
+.cf-mailroom-dispatching {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 12px;
+}
+.cf-mailroom-item {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-mailroom-item:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-mailroom-item[data-routing="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 44%, transparent);
+}
+.cf-mailroom-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cf-mailroom-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+}
+.cf-mailroom-team {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-mailroom-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cf-mailroom-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 11.5px;
+  color: var(--cf-ink-muted);
+}
+.cf-mailroom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 0.36);
+  backdrop-filter: blur(2px);
+  animation: cf-appear 150ms var(--cf-ease);
+}
+.cf-mailroom-dialog {
+  display: grid;
+  gap: 12px;
+  width: min(520px, 100%);
+  padding-bottom: 14px;
+  border-radius: var(--cf-radius-lg, 14px);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow-pop);
+  overflow: hidden;
+}
+.cf-mailroom-dialog > p,
+.cf-mailroom-dialog-meta {
+  margin: 0;
+  padding: 0 16px;
+}
+.cf-mailroom-dialog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--cf-ink-muted);
+}
+.cf-mailroom-dialog-meta strong {
+  color: var(--cf-ink);
+}
+.cf-mailroom-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--cf-ink);
+  white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------------------
+   4. ModelCascade (.cf-cascade*)
+   -------------------------------------------------------------------------- */
+.cf-cascade {
+  overflow: hidden;
+}
+.cf-cascade-layout {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.85fr) minmax(260px, 1.35fr);
+  gap: 14px;
+  padding: 14px 16px;
+}
+.cf-cascade-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-cascade-title {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--cf-ink);
+}
+.cf-cascade-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cf-ink-muted);
+}
+.cf-cascade-output {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--cf-line);
+  font-size: 12.5px;
+}
+.cf-cascade-tiers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-cascade-tier {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-cascade-tier[data-active="true"] {
+  background: color-mix(in srgb, var(--cf-tier-color, var(--cf-accent)) 5%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-tier-color, var(--cf-accent)) 42%, transparent);
+}
+.cf-cascade-tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-cascade-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: 8px;
+}
+.cf-cascade-sq {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.cf-cascade-tier-foot {
+  color: var(--cf-ink-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   5. FallbackChain (.cf-fbk*)
+   -------------------------------------------------------------------------- */
+.cf-fbk {
+  overflow: visible;
+}
+.cf-fbk-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+.cf-fbk-end,
+.cf-fbk-item {
+  position: relative;
+}
+.cf-fbk-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-fbk-item {
+  display: flex;
+  flex: 1;
+  min-width: 170px;
+}
+.cf-fbk-node {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease),
+    opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-fbk-node:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-fbk-node[data-status="answered"],
+.cf-fbk-end[data-answered="true"] .cf-fbk-node {
+  background: color-mix(in srgb, var(--cf-success) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-success) 42%, transparent);
+}
+.cf-fbk-node[data-status="failed"] {
+  background: color-mix(in srgb, var(--cf-danger) 4%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-danger) 36%, transparent);
+}
+.cf-fbk-node[data-status="trying"] {
+  background: color-mix(in srgb, var(--cf-accent) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 45%, transparent);
+}
+.cf-fbk-node[data-status="skipped"] {
+  opacity: 0.52;
+  background: var(--cf-subtle);
+}
+.cf-fbk-provider {
+  font-size: 11.5px;
+}
+.cf-fbk-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 3px;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow-pop);
+  font-size: 12px;
+  animation: cf-appear 140ms var(--cf-ease);
+}
+.cf-fbk-tip p {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   6. CacheFlow (.cf-cacheflow*)
+   -------------------------------------------------------------------------- */
+.cf-cacheflow {
+  overflow: hidden;
+}
+.cf-cacheflow-sub {
+  display: block;
+  font-size: 12px;
+}
+.cf-cacheflow-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1px;
+  border-bottom: 0.5px solid var(--cf-line);
+  background: var(--cf-line);
+  font-variant-numeric: tabular-nums;
+}
+.cf-cacheflow-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 12px 16px;
+  background: var(--cf-surface);
+  font-size: 12px;
+}
+.cf-cacheflow-kpi strong {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--cf-ink);
+}
+.cf-cacheflow-big {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--cf-ink);
+}
+.cf-cacheflow-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.9fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--cf-subtle);
+}
+.cf-cacheflow-col {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.cf-cacheflow-mid {
+  gap: 10px;
+}
+.cf-cacheflow-hub {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cf-cacheflow-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--cf-line);
+  overflow: hidden;
+}
+.cf-cacheflow-bar-hit {
+  display: block;
+  height: 100%;
+  background: var(--cf-success);
+  transition: width 240ms var(--cf-ease);
+}
+.cf-cacheflow-bar-miss {
+  display: block;
+  height: 100%;
+  background: var(--cf-ink-faint);
+  transition: width 240ms var(--cf-ease);
+}
+.cf-cacheflow-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-cacheflow-node[data-faded="true"] {
+  opacity: 0.36;
+}
+.cf-cacheflow-node[data-kind="hit"] {
+  background: color-mix(in srgb, var(--cf-success) 7%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-success) 38%, transparent);
+}
+.cf-cacheflow-node[data-kind="error"] {
+  background: color-mix(in srgb, var(--cf-danger) 7%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-danger) 38%, transparent);
+}
+.cf-cacheflow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-cacheflow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
+  border-top: 0.5px solid var(--cf-line);
+}
+.cf-cacheflow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background var(--cf-speed-fast) var(--cf-ease),
+    box-shadow var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-cacheflow-chip:hover {
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+}
+.cf-cacheflow-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--cf-accent) 10%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 45%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   7. DecisionLoop (.cf-dloop*)
+   -------------------------------------------------------------------------- */
+.cf-dloop {
+  overflow: hidden;
+}
+.cf-dloop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+}
+.cf-dloop-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-dloop-title {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--cf-ink);
+}
+.cf-dloop-col p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cf-dloop-fields {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--cf-line);
+  font-size: 12px;
+}
+.cf-dloop-field {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cf-dloop-field dt {
+  color: var(--cf-ink-muted);
+}
+.cf-dloop-field dd {
+  margin: 0;
+  font-weight: 550;
+  color: var(--cf-ink);
+  font-variant-numeric: tabular-nums;
+}
+.cf-dloop-info-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-dloop-info-btn:hover {
+  background: light-dark(rgb(0 0 0 / 0.035), rgb(255 255 255 / 0.05));
+}
+.cf-dloop-popover {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  font-size: 12px;
+  animation: cf-appear 140ms var(--cf-ease);
+}
+.cf-dloop-scores {
+  display: grid;
+  gap: 6px;
+}
+.cf-dloop-score-row {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-dloop-score-row[data-chosen="true"] > span:first-child {
+  font-weight: 600;
+  color: var(--cf-ink);
+}
+.cf-dloop-threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--cf-line);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-dloop-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 12px;
+}
+.cf-dloop-rule code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cf-mono);
+  font-size: 11px;
+}
+.cf-dloop-rule[data-state="fail"] {
+  background: color-mix(in srgb, var(--cf-danger) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-danger) 38%, transparent);
+}
+.cf-dloop-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease);
+}
+div.cf-dloop-action {
+  cursor: default;
+}
+.cf-dloop-action[data-hit="true"] {
+  background: color-mix(in srgb, var(--cf-success) 8%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-success) 45%, transparent);
+}
+.cf-dloop-action[data-review="true"][data-hit="true"] {
+  background: color-mix(in srgb, var(--cf-warning) 9%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-warning) 48%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   8. DecisionPipeline (.cf-dpipe*)
+   -------------------------------------------------------------------------- */
+.cf-dpipe {
+  overflow: hidden;
+}
+.cf-dpipe-body {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.cf-dpipe-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-dpipe-input p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12.5px;
+}
+.cf-dpipe-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 10px;
+}
+.cf-dpipe-step-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cf-dpipe-step {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed-fast) var(--cf-ease),
+    background var(--cf-speed-fast) var(--cf-ease),
+    opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-dpipe-step:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-dpipe-step[data-state="skipped"] {
+  opacity: 0.55;
+  background: var(--cf-subtle);
+}
+.cf-dpipe-step[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1px var(--cf-accent);
+}
+.cf-dpipe-action {
+  background: color-mix(in srgb, var(--cf-accent) 5%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-accent) 32%, transparent);
+}
+.cf-dpipe-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--cf-mono);
+  font-size: 12px;
+  color: var(--cf-ink);
+}
+.cf-dpipe-wire {
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-family: var(--cf-mono);
+  font-size: 10.5px;
+  color: var(--cf-ink-muted);
+}
+.cf-dpipe-tray {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 12px;
+  animation: cf-appear 150ms var(--cf-ease);
+}
+
+/* --------------------------------------------------------------------------
+   9. AgentConsensus (.cf-consensus*)
+   -------------------------------------------------------------------------- */
+.cf-consensus {
+  overflow: hidden;
+}
+.cf-consensus-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.9fr) minmax(240px, 1.2fr);
+  gap: 14px;
+  padding: 14px 16px;
+}
+.cf-consensus-agents,
+.cf-consensus-options {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-consensus-agent {
+  display: grid;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 12.5px;
+}
+.cf-consensus-agent[data-dissent="true"] {
+  background: color-mix(in srgb, var(--cf-warning) 7%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-warning) 40%, transparent);
+}
+.cf-consensus-dissent {
+  font-size: 11.5px;
+  color: var(--cf-ink-muted);
+}
+.cf-consensus-option {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  transition: opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-consensus-option[data-winner="true"] {
+  background: color-mix(in srgb, var(--cf-success) 5%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-success) 42%, transparent);
+}
+.cf-consensus-option[data-dimmed="true"] {
+  opacity: 0.62;
+}
+
+/* --------------------------------------------------------------------------
+   10. BeliefTrail (.cf-belief*)
+   -------------------------------------------------------------------------- */
+.cf-belief {
+  overflow: hidden;
+}
+.cf-belief-scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 78px 7px 210px;
+  border-bottom: 0.5px solid var(--cf-line);
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-belief-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-belief-row {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 0.5px solid var(--cf-line);
+  font-size: 12.5px;
+}
+.cf-belief-row:last-child {
+  border-bottom: 0;
+}
+.cf-belief-row[data-pending="true"] {
+  grid-template-columns: 1fr;
+  opacity: 0.65;
+}
+.cf-belief-src {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.cf-belief-src > span,
+.cf-belief-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-belief-link {
+  color: var(--cf-ink);
+  text-decoration: none;
+}
+.cf-belief-link:hover {
+  color: var(--cf-accent);
+  text-decoration: underline;
+}
+.cf-belief-track {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-belief-mid {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 50%;
+  width: 1px;
+  background: var(--cf-line-hover);
+}
+.cf-belief-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cf-accent);
+  box-shadow: 0 0 0 2px var(--cf-surface);
+  transform: translate(-50%, -50%);
+  transition: left 260ms var(--cf-ease);
+}
+.cf-belief-val {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.cf-belief-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 0.5px solid var(--cf-line);
+  background: var(--cf-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   11. RerankList (.cf-rerank*)
+   -------------------------------------------------------------------------- */
+.cf-rerank {
+  overflow: hidden;
+}
+.cf-rerank-query {
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--cf-line);
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cf-rerank-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-rerank-list:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: -2px;
+}
+.cf-rerank-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--cf-line);
+  cursor: pointer;
+  transition:
+    background var(--cf-speed-fast) var(--cf-ease),
+    opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-rerank-row:last-child {
+  border-bottom: 0;
+}
+.cf-rerank-row:hover,
+.cf-rerank-row[data-focused="true"] {
+  background: light-dark(rgb(0 0 0 / 0.025), rgb(255 255 255 / 0.035));
+}
+.cf-rerank-row[data-dropped="true"] {
+  opacity: 0.52;
+}
+.cf-rerank-row[data-cutoff="true"] {
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--cf-accent) 45%, var(--cf-line-hover));
+}
+.cf-rerank-rank {
+  color: var(--cf-ink-muted);
+  font-family: var(--cf-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-rerank-text {
+  min-width: 0;
+  font-size: 13px;
+}
+.cf-rerank-snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.cf-rerank-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-rerank-delta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.cf-rerank-delta[data-dir="up"] {
+  background: color-mix(in srgb, var(--cf-success) 12%, var(--cf-surface));
+  color: var(--cf-success);
+}
+.cf-rerank-delta[data-dir="down"] {
+  background: color-mix(in srgb, var(--cf-warning) 12%, var(--cf-surface));
+  color: var(--cf-warning);
+}
+.cf-rerank-bar {
+  width: 64px;
+}
+
+@media (max-width: 680px) {
+  .cf-dtree-body,
+  .cf-mailroom-top,
+  .cf-cascade-layout,
+  .cf-cacheflow-diagram,
+  .cf-consensus-grid {
+    grid-template-columns: 1fr;
+  }
+  .cf-dtree-rail {
+    height: 1px;
+  }
+  .cf-belief-scale {
+    padding: 7px 16px;
+  }
+  .cf-belief-row {
+    grid-template-columns: 1fr;
+  }
+}

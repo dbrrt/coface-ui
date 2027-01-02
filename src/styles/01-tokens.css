@@ -5,6 +5,7 @@
 
   --cf-font: "Inter", "InterVariable", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --cf-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --cf-mono: var(--cf-font-mono);
   --cf-text-sm: 0.75rem;
   --cf-text: 0.8125rem;
   --cf-text-lg: 0.9375rem;
@@ -18,6 +19,7 @@
   --cf-line-strong: light-dark(#8a8a8a, #7c7c80);
   --cf-ink: light-dark(#1c1c1e, #ececee);
   --cf-ink-muted: light-dark(#636366, #a2a2a7);
+  --cf-ink-faint: light-dark(#8e8e93, #787880);
 
   /* Primary fills buttons and checked controls. Accent is for links, focus and running work. */
   --cf-primary: light-dark(#1f1f21, #e8e8ea);
@@ -51,7 +53,9 @@
   --cf-shadow: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.12)), 0 1px 1px -1px light-dark(rgb(0 0 0 / 0.1), transparent), 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.4));
   --cf-shadow-hover: var(--cf-edge), 0 2px 6px -1px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4)), 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.4));
   --cf-shadow-popup: var(--cf-edge), 0 12px 32px -8px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.6));
+  --cf-shadow-pop: var(--cf-shadow-popup);
   --cf-shadow-dialog: var(--cf-edge), 0 24px 48px -12px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.6)), 0 4px 12px -4px light-dark(rgb(0 0 0 / 0.06), transparent);
+  --cf-speed-fast: 110ms;
   --cf-speed: 140ms;
   --cf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --cf-z: 1000;

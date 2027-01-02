@@ -1,0 +1,1250 @@
+/* ==========================================================================
+   52 — Activity Trails, Org Chart, Workspace Pickers, History, Handoff & Network
+   affectUI zero-border hairline craft, tabular numerals, and motion choreography
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   ActivityLog, AgentTrail & CollaborationStream (activity.tsx)
+   -------------------------------------------------------------------------- */
+.cf-log { overflow: hidden; }
+.cf-log-event[data-clickable] { cursor: pointer; transition: background var(--cf-speed-fast) var(--cf-ease); }
+.cf-log-event[data-clickable]:hover { background: light-dark(rgb(0 0 0 / 0.025), rgb(255 255 255 / 0.035)); }
+
+.cf-trail-list,
+.cf-trail-sub {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-trail-sub {
+  margin-left: 11px;
+  padding: 4px 0 4px 16px;
+  border-left: 1px solid var(--cf-line-hover);
+  animation: cf-appear 180ms var(--cf-ease);
+}
+.cf-trail-item {
+  position: relative;
+}
+.cf-trail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: var(--cf-radius-sm);
+  transition: background var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-trail-row:hover {
+  background: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.03));
+}
+.cf-trail-node {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-tone, var(--cf-ink-muted));
+}
+.cf-trail-item[data-status="done"] > .cf-trail-row > .cf-trail-node {
+  background: color-mix(in srgb, var(--cf-success) 12%, var(--cf-surface));
+  color: var(--cf-success);
+}
+.cf-trail-item[data-status="failed"] > .cf-trail-row > .cf-trail-node {
+  background: color-mix(in srgb, var(--cf-danger) 12%, var(--cf-surface));
+  color: var(--cf-danger);
+}
+.cf-trail-item[data-status="running"] > .cf-trail-row > .cf-trail-node {
+  background: color-mix(in srgb, var(--cf-accent) 12%, var(--cf-surface));
+  color: var(--cf-accent);
+}
+.cf-trail-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.cf-trail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--cf-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-trail-toggle:hover {
+  color: var(--cf-accent);
+}
+.cf-trail-toggle .cf-disclosure {
+  flex: none;
+  color: var(--cf-ink-muted);
+  transition: transform var(--cf-speed) var(--cf-ease);
+}
+.cf-trail-toggle[aria-expanded="true"] .cf-disclosure {
+  transform: rotate(90deg);
+}
+.cf-trail-title {
+  color: var(--cf-ink);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.cf-trail-meta {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* CollaborationStream */
+.cf-collab-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.cf-collab-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-collab-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+}
+.cf-collab-msg[data-kind="handoff"] {
+  background: color-mix(in srgb, var(--cf-accent) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-accent) 24%, var(--cf-line));
+}
+.cf-collab-msg[data-kind="decision"] {
+  background: color-mix(in srgb, var(--cf-success) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-success) 24%, var(--cf-line));
+}
+.cf-collab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--cf-text-sm);
+}
+.cf-collab-meta > .cf-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.cf-collab-text {
+  margin: 4px 0 0;
+  color: var(--cf-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cf-collab-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cf-collab-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--cf-line-hover);
+}
+.cf-collab-to {
+  flex: none;
+  width: auto;
+  min-width: 118px;
+}
+.cf-collab-input {
+  flex: 1;
+  min-width: 160px;
+}
+
+/* --------------------------------------------------------------------------
+   AgentOrgChart (tree.tsx)
+   -------------------------------------------------------------------------- */
+.cf-org-chart { overflow: hidden; }
+.cf-org-scroll { overflow-x: auto; }
+.cf-org-tree,
+.cf-org-children {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-org-children {
+  margin-top: 10px;
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--cf-line);
+}
+.cf-org-item {
+  transition: opacity var(--cf-speed) var(--cf-ease);
+}
+.cf-org-item[data-dimmed] {
+  opacity: 0.45;
+}
+.cf-org-card {
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  overflow: hidden;
+  transition: box-shadow var(--cf-speed) var(--cf-ease), background var(--cf-speed) var(--cf-ease);
+}
+.cf-org-card:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-org-card[data-selected] {
+  box-shadow: 0 0 0 1.5px var(--cf-org-tone, var(--cf-accent));
+}
+.cf-org-item[data-escalated] > .cf-org-card:not([data-selected]) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cf-warning) 55%, var(--cf-line));
+}
+.cf-org-card-btn {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-org-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cf-org-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+.cf-org-logo svg {
+  width: 13px;
+  height: 13px;
+}
+.cf-org-task {
+  margin: 0;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+  line-height: 1.45;
+}
+.cf-org-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.cf-org-tool-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.cf-org-esc-strip {
+  display: grid;
+  gap: 6px;
+  padding: 8px 13px;
+  border-top: 0.5px solid color-mix(in srgb, var(--cf-warning) 28%, var(--cf-line));
+  background: color-mix(in srgb, var(--cf-warning) 8%, var(--cf-surface));
+}
+.cf-org-esc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--cf-text-sm);
+}
+.cf-org-esc-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cf-org-detail {
+  display: grid;
+  gap: 4px;
+  padding: 9px 13px 11px;
+  border-top: 0.5px solid var(--cf-line-hover);
+  background: var(--cf-subtle);
+  font-size: var(--cf-text-sm);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-org-detail p { margin: 0; }
+
+/* --------------------------------------------------------------------------
+   TreeView & IntegrationPicker / IntegrationSettings (workspace-nav.tsx)
+   -------------------------------------------------------------------------- */
+.cf-tree-item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cf-tree-meta {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--cf-text-xs, 11.5px);
+  font-variant-numeric: tabular-nums;
+}
+.cf-tree-empty {
+  flex: none;
+  font-size: var(--cf-text-xs, 11.5px);
+  font-style: italic;
+}
+
+.cf-int-picker-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.cf-int-picker-grid > .cf-integrations {
+  margin-top: 0;
+}
+.cf-int-picker-split {
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 1fr);
+  align-items: start;
+}
+@media (max-width: 640px) {
+  .cf-int-picker-split {
+    grid-template-columns: 1fr;
+  }
+}
+.cf-integrations li {
+  cursor: pointer;
+  transition: background var(--cf-speed-fast) var(--cf-ease), box-shadow var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-integrations li:hover {
+  background: light-dark(rgb(0 0 0 / 0.015), rgb(255 255 255 / 0.025));
+}
+.cf-integrations li[data-selected] {
+  background: color-mix(in srgb, var(--cf-accent) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 45%, var(--cf-line));
+}
+.cf-int-logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font-size: 12px;
+}
+.cf-int-logo svg {
+  width: 14px;
+  height: 14px;
+}
+.cf-int-detail {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+.cf-int-detail p { margin: 0; }
+.cf-int-tiles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+.cf-int-tile {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cf-int-tile svg { width: 20px; height: 20px; }
+.cf-int-link {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: var(--cf-ink-muted);
+  font-size: 12px;
+}
+.cf-int-link[data-connected] {
+  background: color-mix(in srgb, var(--cf-success) 14%, var(--cf-surface));
+  color: var(--cf-success);
+}
+.cf-int-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cf-int-key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   MergeQueue & CommitTrail (history.tsx)
+   -------------------------------------------------------------------------- */
+.cf-merge-queue { overflow: hidden; }
+.cf-merge-graph {
+  padding: 8px var(--cf-pad) 10px;
+  border-bottom: 0.5px solid var(--cf-line-hover);
+  background: light-dark(#fcfcfd, #161618);
+}
+.cf-merge-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cf-merge-trunk {
+  stroke: var(--cf-line-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cf-merge-label {
+  fill: var(--cf-ink-muted);
+  font-family: var(--cf-mono);
+  font-size: 10px;
+}
+.cf-merge-branch {
+  fill: none;
+  stroke: var(--cf-line);
+  stroke-width: 1.5;
+}
+.cf-merge-progress {
+  stroke: var(--cf-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cf-merge-progress[data-state="merged"] { stroke: var(--cf-success); }
+.cf-merge-progress[data-state="conflict"] { stroke: var(--cf-danger); }
+.cf-merge-dot {
+  fill: var(--cf-surface);
+  stroke: var(--cf-line-strong);
+  stroke-width: 1.5;
+}
+.cf-merge-dot[data-state="merging"] { fill: var(--cf-accent); stroke: var(--cf-accent); }
+.cf-merge-dot[data-state="merged"] { fill: var(--cf-success); stroke: var(--cf-success); }
+.cf-merge-dot[data-state="conflict"] { fill: var(--cf-danger); stroke: var(--cf-danger); }
+.cf-merge-list { max-height: 320px; overflow-y: auto; }
+.cf-merge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--cf-pad);
+}
+.cf-merge-commits {
+  font-size: var(--cf-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* CommitTrail */
+.cf-commit-trail { overflow: hidden; }
+.cf-trail-branch-select {
+  width: auto;
+  height: 26px;
+  padding: 0 24px 0 8px;
+  font-family: var(--cf-mono);
+  font-size: var(--cf-text-xs, 12px);
+}
+.cf-trail-ref {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font-family: var(--cf-mono);
+  font-size: 0.9em;
+}
+.cf-trail-ref[data-kind="branch"] {
+  background: color-mix(in srgb, var(--cf-accent) 10%, var(--cf-surface));
+  color: var(--cf-accent);
+}
+.cf-commit-list {
+  margin: 0;
+  padding: 4px 0 8px;
+  list-style: none;
+}
+.cf-commit-item {
+  position: relative;
+}
+.cf-commit-line {
+  display: flex;
+  align-items: stretch;
+  padding: 0 var(--cf-pad);
+}
+.cf-commit-rail {
+  position: relative;
+  flex: none;
+  width: 20px;
+}
+.cf-commit-rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 1px;
+  background: var(--cf-line-hover);
+}
+.cf-commit-item:first-child .cf-commit-rail::before { top: 50%; }
+.cf-commit-item:last-child:not([data-open]) .cf-commit-rail::before { bottom: 50%; }
+.cf-commit-dot {
+  position: absolute;
+  top: 50%;
+  left: 6.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cf-line-strong);
+  box-shadow: 0 0 0 3px var(--cf-surface);
+  transform: translate(-50%, -50%);
+}
+.cf-commit-item[data-open] .cf-commit-dot {
+  background: var(--cf-accent);
+}
+.cf-commit-dot[data-pending] {
+  background: var(--cf-accent);
+  animation: cf-pulse 1.6s ease-in-out infinite;
+}
+.cf-commit-row-btn,
+.cf-commit-row-static {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.cf-commit-row-btn {
+  cursor: pointer;
+  transition: background var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-commit-row-btn:hover {
+  background: light-dark(rgb(0 0 0 / 0.025), rgb(255 255 255 / 0.035));
+}
+.cf-commit-row-btn .cf-disclosure {
+  flex: none;
+  color: var(--cf-ink-muted);
+  transition: transform var(--cf-speed) var(--cf-ease);
+}
+.cf-commit-row-btn .cf-disclosure[data-open] {
+  transform: rotate(90deg);
+}
+.cf-commit-msg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-commit-kind { flex: none; }
+.cf-commit-when {
+  flex: none;
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cf-commit-detail {
+  display: grid;
+  gap: 8px;
+  margin: 2px var(--cf-pad) 8px calc(var(--cf-pad) + 28px);
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-commit-detail p { margin: 0; }
+.cf-commit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--cf-text-sm);
+}
+.cf-commit-meta > .cf-button { margin-left: auto; }
+.cf-commit-files {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-xs, 12px);
+  list-style: none;
+}
+.cf-commit-sublist {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 0.5px solid var(--cf-line-hover);
+  list-style: none;
+}
+.cf-commit-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--cf-text-sm);
+}
+.cf-commit-subdot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cf-line-strong);
+}
+
+/* --------------------------------------------------------------------------
+   HandoffRelay & ContextRelay (handoff.tsx)
+   -------------------------------------------------------------------------- */
+.cf-hrelay { overflow: hidden; }
+.cf-hrelay-task {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--cf-text-sm);
+}
+.cf-hrelay-lane {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 12px var(--cf-pad);
+  overflow-x: auto;
+  border-bottom: 0.5px solid var(--cf-line-hover);
+}
+.cf-hrelay-slot {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 132px;
+}
+.cf-hrelay-slot:last-child {
+  flex: 0 1 auto;
+}
+.cf-hrelay-agent {
+  display: grid;
+  gap: 4px;
+  min-width: 112px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--cf-speed) var(--cf-ease), background var(--cf-speed) var(--cf-ease), transform var(--cf-speed) var(--cf-ease);
+}
+.cf-hrelay-agent:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-hrelay-agent[data-holding] {
+  background: color-mix(in srgb, var(--cf-relay-color, var(--cf-accent)) 7%, var(--cf-surface));
+  box-shadow: 0 0 0 1.5px var(--cf-relay-color, var(--cf-accent));
+}
+.cf-hrelay-agent:not([data-passed]):not([data-holding]) {
+  opacity: 0.65;
+}
+.cf-hrelay-tool-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: 11px;
+}
+.cf-hrelay-tool-tile[data-fill] {
+  background: var(--cf-ink);
+  color: var(--cf-surface);
+}
+.cf-hrelay-name {
+  font-size: var(--cf-text-sm);
+  font-weight: 600;
+}
+.cf-hrelay-link {
+  flex: 1;
+  min-width: 18px;
+  height: 1.5px;
+  margin: 0 6px;
+  background: var(--cf-line);
+  transition: background var(--cf-speed) var(--cf-ease);
+}
+.cf-hrelay-link[data-active] {
+  background: var(--cf-accent);
+}
+.cf-hrelay-dialog {
+  margin: 10px var(--cf-pad);
+  padding: 10px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: var(--cf-edge);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-hrelay-dialog > .cf-card-head {
+  padding: 0 0 8px;
+}
+.cf-hrelay-dialog > p {
+  margin: 0 0 8px;
+  font-size: var(--cf-text-sm);
+}
+.cf-hrelay-log {
+  display: grid;
+  gap: 2px;
+  max-height: 210px;
+  margin: 0;
+  padding: 8px var(--cf-pad);
+  overflow-y: auto;
+  list-style: none;
+}
+.cf-hrelay-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 5px 8px;
+  border-radius: var(--cf-radius-sm);
+  font-size: var(--cf-text-sm);
+}
+.cf-hrelay-log-row:hover {
+  background: var(--cf-subtle);
+}
+.cf-hrelay-log-row > .cf-time {
+  min-width: 42px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-hrelay-who {
+  color: var(--cf-ink);
+}
+.cf-hrelay-msg {
+  flex: 1;
+  min-width: 140px;
+  color: var(--cf-ink-muted);
+}
+.cf-hrelay-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px var(--cf-pad);
+  border-top: 0.5px solid var(--cf-line-hover);
+  background: var(--cf-subtle);
+  font-size: var(--cf-text-sm);
+}
+
+/* ContextRelay */
+.cf-crelay {
+  padding: var(--cf-pad);
+  overflow-x: auto;
+}
+.cf-crelay-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.cf-crelay-lane {
+  display: grid;
+  gap: 10px;
+}
+.cf-crelay-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+}
+.cf-crelay-lane[data-status="working"] > .cf-crelay-card {
+  box-shadow: 0 0 0 1.5px var(--cf-relay-color, var(--cf-accent));
+}
+.cf-crelay-lane[data-status="retired"] {
+  opacity: 0.72;
+}
+.cf-crelay-empty > .cf-crelay-card {
+  place-items: center;
+  min-height: 96px;
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--cf-line);
+}
+.cf-crelay-ctx {
+  display: grid;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.cf-crelay-bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+}
+.cf-crelay-warn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 1.5px;
+  background: var(--cf-ink-muted);
+  opacity: 0.55;
+}
+.cf-crelay-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cf-tone, var(--cf-accent));
+  transition: width 320ms var(--cf-ease);
+}
+.cf-crelay-queue {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-crelay-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: color-mix(in srgb, var(--cf-accent) 8%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-accent) 25%, var(--cf-line));
+  font-size: var(--cf-text-sm);
+}
+.cf-crelay-note > .cf-time { margin-left: auto; }
+.cf-crelay-task {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+  font-size: var(--cf-text-sm);
+}
+.cf-crelay-task-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-crelay-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cf-crelay-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cf-tag-color, var(--cf-ink-muted)) 12%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-tag-color, var(--cf-ink-muted));
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   AgentNetwork, AgentGraph, ToolAccessMap & AgentOverlapMap (network.tsx)
+   -------------------------------------------------------------------------- */
+.cf-network { overflow: hidden; }
+
+/* AgentGraph */
+.cf-agraph { overflow: hidden; }
+.cf-agraph-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cf-tone, var(--cf-warning)) 14%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-tone, var(--cf-warning)) 38%, var(--cf-line));
+  color: var(--cf-tone, var(--cf-warning));
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cf-agraph-chip:hover {
+  filter: brightness(0.97);
+}
+.cf-agraph-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, light-dark(rgb(0 0 0 / 0.025), rgb(255 255 255 / 0.03)) 0%, transparent 70%);
+}
+.cf-agraph-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cf-agraph-link {
+  stroke: var(--cf-line-strong);
+  opacity: 0.55;
+  transition: opacity var(--cf-speed) var(--cf-ease), stroke var(--cf-speed) var(--cf-ease);
+}
+.cf-agraph-link[data-active] {
+  stroke: var(--cf-accent);
+  opacity: 0.95;
+  stroke-dasharray: 5 4;
+  animation: cf-dash 900ms linear infinite;
+}
+.cf-agraph-link[data-error] {
+  stroke: var(--cf-danger);
+  opacity: 0.9;
+}
+.cf-agraph-link[data-dim] {
+  opacity: 0.12;
+}
+.cf-agraph-node {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 180px;
+  padding: 6px 10px 6px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: box-shadow var(--cf-speed) var(--cf-ease), opacity var(--cf-speed) var(--cf-ease), transform var(--cf-speed) var(--cf-ease);
+}
+.cf-agraph-node:hover {
+  z-index: 2;
+  box-shadow: var(--cf-shadow-hover);
+  transform: translate(-50%, -50%) scale(1.02);
+}
+.cf-agraph-node[data-lead] {
+  padding: 8px 13px 8px 9px;
+  box-shadow: 0 0 0 1.5px var(--cf-accent), var(--cf-shadow);
+  font-weight: 600;
+}
+.cf-agraph-node[aria-expanded="true"] {
+  z-index: 3;
+  box-shadow: 0 0 0 2px var(--cf-accent), var(--cf-shadow-hover);
+}
+.cf-agraph-node[data-status="error"] {
+  box-shadow: 0 0 0 1.5px var(--cf-danger), var(--cf-shadow);
+}
+.cf-agraph-node[data-status="waiting"] {
+  box-shadow: 0 0 0 1.5px var(--cf-warning), var(--cf-shadow);
+}
+.cf-agraph-node[data-dim] {
+  opacity: 0.28;
+}
+.cf-agraph-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.cf-agraph-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-agraph-detail {
+  display: none;
+}
+.cf-agraph-card {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  width: min(280px, calc(100% - 24px));
+  padding: 12px 14px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow-pop);
+  font-size: var(--cf-text-sm);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-agraph-card p { margin: 0; }
+.cf-agraph-card > .cf-int-head > .cf-button { margin-left: auto; }
+
+/* ToolAccessMap */
+.cf-tmap { overflow: hidden; }
+.cf-tmap-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 var(--cf-pad) 10px;
+  border-bottom: 0.5px solid var(--cf-line-hover);
+}
+.cf-tmap-tab {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cf-ink-muted);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--cf-speed-fast) var(--cf-ease), color var(--cf-speed-fast) var(--cf-ease), box-shadow var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-tmap-tab:hover {
+  background: var(--cf-subtle);
+  color: var(--cf-ink);
+}
+.cf-tmap-tab[aria-selected="true"] {
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: var(--cf-ink);
+}
+.cf-tmap-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 190px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: var(--cf-pad);
+}
+@media (max-width: 640px) {
+  .cf-tmap-map {
+    grid-template-columns: 1fr;
+  }
+}
+.cf-tmap-col {
+  display: grid;
+  gap: 8px;
+}
+.cf-tmap-center {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  text-align: center;
+}
+.cf-tmap-tool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: inherit;
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--cf-speed-fast) var(--cf-ease), opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-tmap-tool:hover:not(:disabled) {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-tmap-tool[data-running] {
+  box-shadow: 0 0 0 1px var(--cf-accent);
+}
+.cf-tmap-tool[data-failed] {
+  box-shadow: 0 0 0 1px var(--cf-danger);
+}
+.cf-tmap-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cf-tmap-ico {
+  display: inline-grid;
+  place-items: center;
+  color: var(--cf-ink-muted);
+}
+.cf-tmap-calls {
+  display: grid;
+  gap: 12px;
+  padding: var(--cf-pad);
+}
+.cf-tmap-calls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cf-tmap-split {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 600px) {
+  .cf-tmap-split {
+    grid-template-columns: 1fr;
+  }
+}
+.cf-tmap-call-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-tmap-call-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  color: inherit;
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.cf-tmap-call-btn:hover {
+  background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+}
+.cf-tmap-call-btn[aria-current="true"] {
+  background: var(--cf-surface);
+  box-shadow: 0 0 0 1.5px var(--cf-accent);
+}
+.cf-tmap-inspector {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--cf-radius);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+
+/* AgentOverlapMap */
+.cf-overlap { overflow: hidden; }
+.cf-overlap-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: var(--cf-pad);
+}
+@media (max-width: 640px) {
+  .cf-overlap-body {
+    grid-template-columns: 1fr;
+  }
+}
+.cf-overlap-col,
+.cf-overlap-center {
+  display: grid;
+  gap: 8px;
+}
+.cf-overlap-chip,
+.cf-overlap-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: inherit;
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--cf-speed-fast) var(--cf-ease), opacity var(--cf-speed-fast) var(--cf-ease);
+}
+.cf-overlap-chip:hover,
+.cf-overlap-badge:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+.cf-overlap-chip[aria-expanded="true"],
+.cf-overlap-badge[aria-expanded="true"] {
+  box-shadow: 0 0 0 1.5px var(--cf-accent);
+}
+.cf-overlap-badge[data-severity="high"]:not([aria-expanded="true"]) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cf-danger) 45%, var(--cf-line));
+}
+.cf-overlap-chip[data-dim],
+.cf-overlap-badge[data-dim] {
+  opacity: 0.32;
+}
+.cf-overlap-detail {
+  display: grid;
+  gap: 6px;
+  padding: 12px var(--cf-pad);
+  border-top: 0.5px solid var(--cf-line-hover);
+  background: var(--cf-subtle);
+  font-size: var(--cf-text-sm);
+  animation: cf-appear 160ms var(--cf-ease);
+}
+.cf-overlap-detail p { margin: 0; }

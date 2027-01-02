@@ -1,0 +1,1401 @@
+/* ==========================================================================
+   55-governance-scheduling-primitives.css
+   affectUI visual craft for Governance (BillingBuilder, ThreatModel,
+   TaintFlow, SourceMap), Scheduling (DelegateBoard, RunWindow,
+   RateLimitPlanner, AgentRoadmap), Feedback/Metrics/Pickers/Controls
+   additions, and primitive slot refinements.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Governance: BillingBuilder
+   -------------------------------------------------------------------------- */
+.cf-billing-builder {
+  display: grid;
+}
+
+.cf-billing-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.cf-billing-table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-billing-table td {
+  vertical-align: middle;
+}
+
+.cf-billing-table td:last-child {
+  width: 40px;
+  text-align: right;
+}
+
+/* --------------------------------------------------------------------------
+   2. Governance: ThreatModel (.cf-tmodel*)
+   -------------------------------------------------------------------------- */
+.cf-tmodel {
+  display: grid;
+  gap: 14px;
+  padding: var(--cf-pad);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+}
+
+.cf-tmodel-boundaries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cf-tmodel-boundary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-tmodel-grid {
+  display: grid;
+  grid-auto-columns: minmax(170px, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-canvas);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  overflow-x: auto;
+}
+
+.cf-tmodel-node {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed) var(--cf-ease),
+    transform var(--cf-speed) var(--cf-ease),
+    background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-tmodel-node:hover {
+  box-shadow: var(--cf-shadow-hover);
+}
+
+.cf-tmodel-node:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+.cf-tmodel-node[data-active],
+.cf-tmodel-node[aria-expanded="true"] {
+  box-shadow: 0 0 0 1.5px var(--cf-accent), var(--cf-shadow);
+}
+
+.cf-tmodel-node[data-risk="high"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-danger) 45%, transparent), var(--cf-shadow);
+}
+
+.cf-tmodel-node[data-risk="medium"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-warning) 45%, transparent), var(--cf-shadow);
+}
+
+.cf-tmodel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.cf-tmodel-flows {
+  display: grid;
+  gap: 6px;
+}
+
+.cf-tmodel-flow-item {
+  position: relative;
+}
+
+.cf-tmodel-flow-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--cf-speed) var(--cf-ease),
+    box-shadow var(--cf-speed) var(--cf-ease);
+}
+
+.cf-tmodel-flow-btn:hover {
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09));
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+}
+
+.cf-tmodel-flow-btn:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+.cf-tmodel-flow-btn[data-tracing],
+.cf-tmodel-flow-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--cf-accent) 7%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-accent) 42%, transparent);
+}
+
+.cf-tmodel-flow-btn[data-risk="high"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-danger) 38%, transparent);
+}
+
+.cf-tmodel-flow-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: var(--cf-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cf-tmodel-flow-badge[data-risk="high"] {
+  background: color-mix(in srgb, var(--cf-danger) 14%, var(--cf-surface));
+  color: var(--cf-danger);
+}
+
+.cf-tmodel-flow-badge[data-risk="medium"],
+.cf-tmodel-flow-badge[data-risk="low"] {
+  background: color-mix(in srgb, var(--cf-warning) 14%, var(--cf-surface));
+  color: var(--cf-warning);
+}
+
+.cf-tmodel-route {
+  font-weight: 500;
+  color: var(--cf-ink);
+}
+
+.cf-tmodel-tip {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 10;
+  padding: 4px 8px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow-popup);
+  color: var(--cf-ink);
+  font-size: var(--cf-text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cf-tmodel-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow);
+}
+
+.cf-tmodel-card:focus {
+  outline: none;
+}
+
+.cf-tmodel-card > .cf-card-head {
+  padding: 0;
+}
+
+.cf-tmodel-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-tmodel-risk-box {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-sm);
+  background: color-mix(in srgb, var(--cf-danger) 7%, var(--cf-subtle));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-danger) 30%, var(--cf-line));
+}
+
+.cf-tmodel-risk-box p {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. Governance: TaintFlow (.cf-taint*)
+   -------------------------------------------------------------------------- */
+.cf-taint {
+  display: grid;
+  gap: 12px;
+  padding: var(--cf-pad);
+  border-radius: var(--cf-radius);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+}
+
+.cf-taint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.cf-taint-scroll {
+  display: grid;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.cf-taint-participants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-taint-participant {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+
+.cf-taint-participant[data-tainted] {
+  background: color-mix(in srgb, var(--cf-danger) 8%, var(--cf-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-danger) 35%, transparent);
+}
+
+.cf-taint-messages {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-taint-row {
+  margin: 0;
+}
+
+.cf-taint-msg-btn {
+  display: grid;
+  grid-template-columns: 32px minmax(130px, auto) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--cf-speed) var(--cf-ease),
+    box-shadow var(--cf-speed) var(--cf-ease);
+}
+
+.cf-taint-msg-btn:hover {
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09));
+  box-shadow: inset 0 0 0 0.5px var(--cf-line-hover);
+}
+
+.cf-taint-msg-btn:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+.cf-taint-msg-btn[aria-expanded="true"] {
+  background: var(--cf-surface);
+  box-shadow: 0 0 0 1.5px var(--cf-accent);
+}
+
+.cf-taint-row[data-tainted] .cf-taint-msg-btn {
+  background: color-mix(in srgb, var(--cf-danger) 6%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-danger) 35%, var(--cf-line));
+}
+
+.cf-taint-row[data-blocked] .cf-taint-msg-btn {
+  background: color-mix(in srgb, var(--cf-warning) 7%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-warning) 38%, var(--cf-line));
+}
+
+.cf-taint-route {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cf-taint-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cf-ink-muted);
+}
+
+.cf-taint-label[data-blocked] {
+  text-decoration: line-through;
+}
+
+.cf-taint-dialog {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-raised);
+  box-shadow: var(--cf-shadow);
+}
+
+.cf-taint-dialog > .cf-card-head {
+  padding: 0;
+}
+
+.cf-taint-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-taint-payload {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font: var(--cf-text-sm)/1.5 var(--cf-font-mono);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* --------------------------------------------------------------------------
+   4. Governance: SourceMap (.cf-smap*)
+   -------------------------------------------------------------------------- */
+.cf-smap {
+  overflow: hidden;
+}
+
+.cf-smap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: var(--cf-pad);
+}
+
+@media (max-width: 680px) {
+  .cf-smap-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cf-smap-doc {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-canvas);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+
+.cf-smap-doc:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+.cf-smap-text {
+  margin: 0;
+  color: var(--cf-ink);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.cf-smap-mark {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cf-field-color, var(--cf-accent)) 20%, transparent);
+  box-shadow: inset 0 -1.5px 0 var(--cf-field-color, var(--cf-accent));
+  color: inherit;
+  transition:
+    opacity var(--cf-speed) var(--cf-ease),
+    background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-smap-mark[data-active] {
+  background: color-mix(in srgb, var(--cf-field-color, var(--cf-accent)) 32%, transparent);
+}
+
+.cf-smap-mark[data-dimmed] {
+  opacity: 0.42;
+}
+
+.cf-smap-fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-content: start;
+}
+
+.cf-smap-field {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  color: var(--cf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity var(--cf-speed) var(--cf-ease),
+    background var(--cf-speed) var(--cf-ease),
+    box-shadow var(--cf-speed) var(--cf-ease);
+}
+
+.cf-smap-field:hover {
+  background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.09));
+}
+
+.cf-smap-field:focus-visible {
+  outline: 2px solid var(--cf-accent);
+  outline-offset: 2px;
+}
+
+.cf-smap-field[data-active] {
+  background: var(--cf-surface);
+  box-shadow: 0 0 0 1.5px var(--cf-field-color, var(--cf-accent)), var(--cf-shadow);
+}
+
+.cf-smap-field[data-dimmed] {
+  opacity: 0.55;
+}
+
+.cf-smap-field[data-missing="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf-warning) 42%, transparent);
+}
+
+.cf-smap-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.cf-smap-type {
+  margin-left: auto;
+  font-family: var(--cf-font-mono);
+}
+
+.cf-smap-val {
+  font-size: var(--cf-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-smap-origin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Scheduling: DelegateBoard, RunWindow, RateLimitPlanner, AgentRoadmap
+   -------------------------------------------------------------------------- */
+.cf-delegate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.cf-delegate-col {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+}
+
+.cf-delegate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+
+.cf-delegate-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 36px;
+}
+
+.cf-delegate-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+}
+
+.cf-delegate-task[draggable="true"] {
+  cursor: grab;
+}
+
+.cf-delegate-task-title {
+  flex: 1 1 100%;
+  font-weight: 500;
+}
+
+.cf-window-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  overflow: hidden;
+}
+
+.cf-window-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: var(--cf-accent);
+  transition:
+    left var(--cf-speed) var(--cf-ease),
+    width var(--cf-speed) var(--cf-ease);
+}
+
+.cf-window-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.cf-window-field {
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-window-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--cf-accent);
+}
+
+.cf-rate-runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-rate-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  box-shadow: inset 0 0 0 0.5px var(--cf-line);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-roadmap-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cf-subtle);
+  overflow: hidden;
+}
+
+.cf-roadmap-plan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: var(--cf-primary);
+}
+
+.cf-roadmap-slip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0 999px 999px 0;
+  background: var(--cf-warning);
+}
+
+/* --------------------------------------------------------------------------
+   6. Feedback Cards: NotificationStack, ProgressTracker, TipsPanel,
+      ChangeSummary, SmartRecommendation, ProjectCard
+   -------------------------------------------------------------------------- */
+.cf-notice-more {
+  padding: 4px 2px;
+  text-align: center;
+}
+
+.cf-tracker-btn {
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-tracker-btn:hover {
+  background: var(--cf-subtle);
+}
+
+.cf-tip-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cf-success);
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+}
+
+.cf-change-list {
+  margin: 0;
+}
+
+.cf-change-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rec-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cf-rec-toggle:hover {
+  color: var(--cf-accent);
+}
+
+.cf-project-card {
+  overflow: hidden;
+}
+
+.cf-project-ring {
+  flex: none;
+  display: block;
+}
+
+.cf-project-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cf-project-member-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 1px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    box-shadow var(--cf-speed) var(--cf-ease),
+    transform var(--cf-speed) var(--cf-ease);
+}
+
+.cf-project-member-btn:hover {
+  transform: translateY(-1px);
+}
+
+.cf-project-member-btn[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--cf-accent);
+}
+
+.cf-project-tray {
+  padding-top: 8px;
+  border-top: 0.5px solid var(--cf-line);
+}
+
+/* --------------------------------------------------------------------------
+   7. Metrics & Surfaces: StatCard, TrendChart, UsageMeter, CardHeader
+   -------------------------------------------------------------------------- */
+.cf-card-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+}
+
+.cf-card-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cf-card-head-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cf-stat-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cf-stat-link:hover {
+  color: var(--cf-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cf-stat-prev {
+  font-size: var(--cf-text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-stat-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--cf-line);
+}
+
+.cf-trend-bar {
+  fill: var(--cf-tone, var(--cf-accent));
+  rx: 1;
+}
+
+.cf-trend-area {
+  fill: var(--cf-tone, var(--cf-accent));
+  stroke: none;
+}
+
+.cf-usage-daily {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+  padding-top: 2px;
+}
+
+.cf-usage-day {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px 2px 1px 1px;
+  background: var(--cf-tone, var(--cf-accent));
+  opacity: 0.85;
+  transition: opacity var(--cf-speed) var(--cf-ease);
+}
+
+.cf-usage-day:hover {
+  opacity: 1;
+}
+
+.cf-usage-day[data-future] {
+  background: var(--cf-line-hover);
+  opacity: 0.5;
+}
+
+.cf-usage-limits {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 8px 0 0;
+  border-top: 0.5px solid var(--cf-line);
+  list-style: none;
+}
+
+.cf-usage-sub {
+  display: grid;
+  gap: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   8. Controls, Fields, Pickers, Status & Navigation Additions
+   -------------------------------------------------------------------------- */
+.cf-reaction-icon {
+  line-height: 1;
+}
+
+.cf-number-unit {
+  color: var(--cf-ink-muted);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-otp-root {
+  display: grid;
+  gap: 6px;
+}
+
+.cf-otp-root[data-align="center"] {
+  justify-items: center;
+  text-align: center;
+}
+
+.cf-otp-sep {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cf-ink-muted);
+  user-select: none;
+}
+
+.cf-otp-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cf-success) 12%, var(--cf-surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--cf-success) 35%, transparent);
+  color: var(--cf-success);
+  font-weight: 500;
+}
+
+.cf-otp-resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--cf-text-sm);
+}
+
+.cf-link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cf-accent);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cf-link-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cf-tag-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cf-tag-more {
+  color: var(--cf-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-color-swatch-only {
+  width: auto;
+  min-width: var(--cf-field);
+  padding-inline: 7px;
+  justify-content: center;
+}
+
+.cf-filter-tray {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.cf-filter-inline {
+  padding: 12px;
+}
+
+.cf-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-filter-group-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cf-filter-caret {
+  color: var(--cf-ink-muted);
+  transition: transform var(--cf-speed) var(--cf-ease);
+}
+
+.cf-filter-caret[data-open] {
+  transform: rotate(180deg);
+}
+
+.cf-filter-hints {
+  padding-top: 6px;
+  border-top: 0.5px solid var(--cf-line);
+  font-size: 11px;
+}
+
+.cf-split-grip {
+  display: block;
+  width: 4px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--cf-line-strong);
+}
+
+.cf-split[data-orientation="vertical"] .cf-split-grip {
+  width: 24px;
+  height: 4px;
+}
+
+.cf-combobox-rich {
+  position: relative;
+}
+
+.cf-combobox-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: var(--cf-z);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.cf-menu-group-label {
+  padding: 6px 8px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.cf-combobox-create {
+  color: var(--cf-accent);
+  font-weight: 500;
+}
+
+.cf-command-inline {
+  max-width: 480px;
+  overflow: hidden;
+}
+
+/* Status: Badge, Avatar, Skeleton, EmptyState */
+.cf-badge-count {
+  min-width: 20px;
+  justify-content: center;
+  padding-inline: 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-badge-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.cf-badge-remove {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-end: -3px;
+  padding: 1px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.cf-badge-remove:hover {
+  opacity: 1;
+  background: var(--cf-subtle);
+}
+
+.cf-avatar-status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cf-ink-muted);
+  box-shadow: 0 0 0 1.5px var(--cf-surface);
+}
+
+.cf-avatar-status[data-status="online"] {
+  background: var(--cf-success);
+}
+
+.cf-avatar-status[data-status="away"] {
+  background: var(--cf-warning);
+}
+
+.cf-avatar-status[data-status="busy"] {
+  background: var(--cf-danger);
+}
+
+.cf-skeleton-lines {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.cf-skeleton-linebox {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.cf-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Tasks & AgentIssueStack */
+.cf-task {
+  overflow: hidden;
+}
+
+.cf-issue-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-issue-list.cf-issue-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(230px, 280px);
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.cf-issue-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.cf-issue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cf-issue-title {
+  font-weight: 500;
+}
+
+.cf-issue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Navigation: Breadcrumbs & Pagination */
+.cf-crumb-icon {
+  display: inline-grid;
+  place-items: center;
+  margin-inline-end: 4px;
+}
+
+.cf-crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: transparent;
+  color: var(--cf-ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cf-crumb-btn:hover {
+  color: var(--cf-ink);
+  background: var(--cf-subtle);
+}
+
+.cf-pagination-sizes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cf-page-size-select {
+  height: var(--cf-control-sm);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface);
+  box-shadow: var(--cf-shadow);
+  color: var(--cf-ink);
+  font: inherit;
+  font-size: var(--cf-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* DateRangeField multi-month & compare */
+.cf-range-months {
+  display: grid;
+  gap: 8px;
+}
+
+.cf-range-grids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.cf-range-compare {
+  padding-top: 8px;
+  border-top: 0.5px solid var(--cf-line);
+}
+
+/* Fields: Textarea expand & Select popup */
+.cf-textarea-wrap {
+  position: relative;
+  display: grid;
+}
+
+.cf-textarea-expand {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--cf-subtle);
+  color: var(--cf-ink-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background var(--cf-speed) var(--cf-ease),
+    color var(--cf-speed) var(--cf-ease);
+}
+
+.cf-textarea-expand:hover {
+  background: var(--cf-surface);
+  box-shadow: var(--cf-edge);
+  color: var(--cf-ink);
+}
+
+.cf-select-popup {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* Actions */
+.cf-icon-wrap {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.cf-toggle-label {
+  white-space: nowrap;
+}
+
+/* Remaining agent & showcase slot classes */
+.cf-wb-user-card,
+.cf-wb-agent-card,
+.cf-wb-files-card {
+  min-width: 0;
+}
+
+.cf-crew-children {
+  min-width: 0;
+}
+
+.cf-crew-model-logo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.cf-cursors-flag-name {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.cf-cursors-tr {
+  transition: background var(--cf-speed) var(--cf-ease);
+}
+
+.cf-router-col-center {
+  justify-content: center;
+}
+
+.cf-router-empty {
+  padding: 10px 0;
+  text-align: center;
+}
+
+.cf-approval-note {
+  padding: 0 var(--cf-pad) 10px;
+}
+
+.cf-plan {
+  overflow: hidden;
+}
+
+.cf-reasoning {
+  overflow: hidden;
+}
+
+.cf-error {
+  margin: 0;
+  color: var(--cf-danger);
+  font-size: var(--cf-text-sm);
+}
+
+.cf-board-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-finder-cell-name {
+  font-weight: 500;
+}
+
+.cf-av-score-text {
+  display: grid;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-composer {
+  min-width: 0;
+}
+
+.cf-cw-col-step {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.cf-glow-content {
+  position: relative;
+  z-index: 1;
+}
+
+.cf-emd-link {
+  font-size: var(--cf-text-sm);
+}
+
+.cf-group,
+.cf-health {
+  overflow: hidden;
+}
+
+.cf-incident-chart {
+  display: grid;
+  gap: 8px;
+}
