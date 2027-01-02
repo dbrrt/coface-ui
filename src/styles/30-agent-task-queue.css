@@ -219,7 +219,7 @@
   height: 18px;
   border-radius: 999px;
   background: var(--cf-success);
-  color: #fff;
+  color: light-dark(#fff, #111113);
   animation: cf-pop 180ms var(--cf-ease) both;
 }
 

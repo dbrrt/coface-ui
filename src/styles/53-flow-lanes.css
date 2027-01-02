@@ -1300,7 +1300,7 @@
 .cf-wrt-legend-item[data-kind="trigger"],
 .cf-wrt-phase[data-kind="trigger"] { --cf-wrt-tone: var(--cf-ink); }
 .cf-wrt-legend-item[data-kind="lookup"],
-.cf-wrt-phase[data-kind="lookup"] { --cf-wrt-tone: #64748b; }
+.cf-wrt-phase[data-kind="lookup"] { --cf-wrt-tone: var(--cf-pro-slate); }
 .cf-wrt-legend-item[data-kind="agent"],
 .cf-wrt-phase[data-kind="agent"] { --cf-wrt-tone: var(--cf-accent); }
 .cf-wrt-legend-item[data-kind="approval"],
@@ -1308,9 +1308,9 @@
 .cf-wrt-legend-item[data-kind="action"],
 .cf-wrt-phase[data-kind="action"] { --cf-wrt-tone: var(--cf-success); }
 .cf-wrt-legend-item[data-kind="wait"],
-.cf-wrt-phase[data-kind="wait"] { --cf-wrt-tone: #d97706; }
+.cf-wrt-phase[data-kind="wait"] { --cf-wrt-tone: var(--cf-orange); }
 .cf-wrt-legend-item[data-kind="record"],
-.cf-wrt-phase[data-kind="record"] { --cf-wrt-tone: #7c3aed; }
+.cf-wrt-phase[data-kind="record"] { --cf-wrt-tone: var(--cf-purple); }
 
 .cf-wrt-legend-item .cf-dot {
   background: var(--cf-wrt-tone);

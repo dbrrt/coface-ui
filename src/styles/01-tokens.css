@@ -89,6 +89,18 @@
 :where([class^="cf-"], [class*=" cf-"]),
 :where([class^="cf-"], [class*=" cf-"]) :where(*, ::before, ::after) { box-sizing: border-box; }
 
+:where(button[class^="cf-"], button[class*=" cf-"]) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:where([class^="cf-"], [class*=" cf-"]) :where(input, textarea, select) {
+  color: inherit;
+  font: inherit;
+}
+
 [data-tone="neutral"] { --cf-tone: var(--cf-ink-muted); }
 [data-tone="accent"] { --cf-tone: var(--cf-accent); }
 [data-tone="success"] { --cf-tone: var(--cf-success); }

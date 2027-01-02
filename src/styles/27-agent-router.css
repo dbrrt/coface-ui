@@ -199,16 +199,16 @@
 .cf-router-human-pill[data-lit] {
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, #d97706 14%, var(--cf-surface)),
+    color-mix(in oklab, var(--cf-pro-amber) 14%, var(--cf-surface)),
     var(--cf-surface) 70%
   );
   box-shadow:
-    0 0 0 1.5px color-mix(in oklab, #d97706 60%, transparent),
+    0 0 0 1.5px color-mix(in oklab, var(--cf-pro-amber) 60%, transparent),
     var(--cf-shadow-hover);
 }
 
 .cf-router-human-pill[data-selected] {
-  box-shadow: 0 0 0 1.5px #d97706, var(--cf-shadow-hover);
+  box-shadow: 0 0 0 1.5px var(--cf-pro-amber), var(--cf-shadow-hover);
 }
 
 .cf-router-human-pill[data-dimmed] {
@@ -218,7 +218,7 @@
 .cf-router-human-tag-text {
   padding: 2px 6px;
   border-radius: 999px;
-  background: color-mix(in oklab, #d97706 16%, transparent);
+  background: color-mix(in oklab, var(--cf-pro-amber) 16%, transparent);
   color: var(--cf-warning);
   font-size: 11px;
   font-weight: 600;
@@ -333,11 +333,11 @@
 .cf-router-agent-card[data-human][data-lit] {
   background: linear-gradient(
     180deg,
-    color-mix(in oklab, #d97706 16%, var(--cf-surface)) 0%,
+    color-mix(in oklab, var(--cf-pro-amber) 16%, var(--cf-surface)) 0%,
     var(--cf-surface) 75%
   );
   box-shadow:
-    0 0 0 1.5px color-mix(in oklab, #d97706 60%, transparent),
+    0 0 0 1.5px color-mix(in oklab, var(--cf-pro-amber) 60%, transparent),
     var(--cf-shadow-hover);
 }
 
@@ -571,7 +571,7 @@
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
-  background: color-mix(in oklab, #d97706 15%, transparent);
+  background: color-mix(in oklab, var(--cf-pro-amber) 15%, transparent);
   color: var(--cf-warning);
   font-size: 11px;
   font-weight: 600;
