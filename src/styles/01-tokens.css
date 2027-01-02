@@ -26,6 +26,19 @@
   --cf-success: light-dark(#17713f, #5fc88a);
   --cf-warning: light-dark(#9a5000, #ffb35c);
   --cf-danger: light-dark(#bf300a, #ff8a7a);
+  --cf-purple: light-dark(#7c3aed, #b794f4);
+  --cf-teal: light-dark(#0d9488, #4fd1c5);
+  --cf-orange: light-dark(#d97706, #fbbf24);
+  --cf-pink: light-dark(#db2777, #f472b6);
+  --cf-pro-pink: light-dark(#db2777, #f472b6);
+  --cf-pro-purple: light-dark(#7c3aed, #b794f4);
+  --cf-pro-cyan: light-dark(#0d9488, #4fd1c5);
+  --cf-pro-sky: light-dark(#0284c7, #38bdf8);
+  --cf-pro-amber: light-dark(#d97706, #fbbf24);
+  --cf-pro-indigo: light-dark(#4f46e5, #818cf8);
+  --cf-pro-slate: light-dark(#71717a, #a1a1aa);
+  --cf-border: var(--cf-line);
+  --cf-border-strong: var(--cf-line-hover);
 
   --cf-radius: 10px;
   --cf-radius-sm: 6px;
@@ -81,9 +94,28 @@
 .cf-muted { margin: 0; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); }
 .cf-time { color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cf-link { color: var(--cf-accent); text-decoration: underline; text-underline-offset: 3px; }
-.cf-sr-only {
+.cf-sr-only,
+.cf-sr {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.cf-text-sm { font-size: var(--cf-text-sm); }
+.cf-ml-1 { margin-inline-start: 4px; }
+.cf-label { display: block; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-weight: 500; }
+.cf-code {
+  margin: 0; padding: 8px 10px; border-radius: var(--cf-radius-sm);
+  background: var(--cf-subtle); box-shadow: var(--cf-edge); color: var(--cf-ink);
+  font: var(--cf-text-sm)/1.5 var(--cf-font-mono); overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+}
+.cf-row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cf-row-compact { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: var(--cf-text-sm); }
+.cf-pixel-mark {
+  display: inline-grid; flex: none; place-items: center;
+  color: var(--cf-mark-color, var(--cf-tone, var(--cf-accent)));
+}
+.cf-pixel-twinkle rect {
+  animation: cf-twinkle 1.2s ease-in-out infinite;
+  animation-delay: var(--cf-delay, 0ms);
 }
 
 :where([class^="cf-"], [class*=" cf-"]):focus-visible,

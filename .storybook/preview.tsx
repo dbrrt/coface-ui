@@ -9,7 +9,7 @@ export default {
   decorators: [
     (Story) => (
       <TooltipProvider>
-        <div className="cf-root" style={{ minHeight: "100vh", boxSizing: "border-box", padding: 24 }}><Story /></div>
+        <div className="cf-root" style={{ minHeight: "100vh", boxSizing: "border-box", padding: "32px 28px 56px" }}><Story /></div>
       </TooltipProvider>
     ),
     withThemeByDataAttribute({ themes: { light: "light", dark: "dark" }, defaultTheme: "light" }),

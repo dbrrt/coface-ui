@@ -5,11 +5,13 @@ import { Row } from "./frame.js";
 export default { title: "Overlays" };
 
 export const Tooltips = () => (
-  <div style={{ paddingTop: 32 }}>
+  <div style={{ paddingTop: 36, display: "grid", gap: 20 }}>
     <Row>
-      <Tooltip content="Runs against live data"><Button>Run now</Button></Tooltip>
+      <Tooltip content="Runs against live data" shortcut="⌘↵"><Button variant="primary">Run now</Button></Tooltip>
       <Tooltip content="Nothing is saved" side="bottom"><Button>Dry run</Button></Tooltip>
+      <Tooltip content="Opens trace inspector" side="right" shortcut="T"><Button variant="ghost">Inspect trace</Button></Tooltip>
     </Row>
+    <p className="cf-muted">Hover or focus any trigger — tooltips remain visible across adjacent controls and button clicks.</p>
   </div>
 );
 Tooltips.storyName = "Tooltip";

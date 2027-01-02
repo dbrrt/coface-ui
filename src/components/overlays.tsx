@@ -29,17 +29,17 @@ interface OpenProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const DEFAULT_TOOLTIP_DELAY = 150;
+const DEFAULT_TOOLTIP_DELAY = 0;
 const DEFAULT_HOVER_CARD_DELAY = 200;
 const HasTooltipProvider = createContext(false);
 
 export type TooltipProviderProps = ComponentProps<typeof BaseTooltip.Provider>;
 
 /** Shares the hover delay, so neighbouring tooltips open at once after the first. */
-export function TooltipProvider({ delay = DEFAULT_TOOLTIP_DELAY, ...props }: TooltipProviderProps) {
+export function TooltipProvider({ delay = DEFAULT_TOOLTIP_DELAY, closeDelay = 80, ...props }: TooltipProviderProps) {
   return (
     <HasTooltipProvider.Provider value={true}>
-      <BaseTooltip.Provider delay={delay} {...props} />
+      <BaseTooltip.Provider delay={delay} closeDelay={closeDelay} {...props} />
     </HasTooltipProvider.Provider>
   );
 }
@@ -52,6 +52,12 @@ export interface TooltipProps extends OpenProps {
   offset?: number;
   /** Hover delay in milliseconds before opening. Inherits from `TooltipProvider` when inside one. */
   delay?: number;
+  /** Delay in milliseconds before closing after pointer leaves. */
+  closeDelay?: number;
+  /** Whether clicking the trigger dismisses the tooltip. Defaults to `false` so button tooltips remain visible. */
+  closeOnClick?: boolean;
+  /** Keeps the tooltip open while hovering over the popup content itself. */
+  interactive?: boolean;
   disabled?: boolean;
   className?: string;
   /** One element that can take focus. */
@@ -66,6 +72,9 @@ export function Tooltip({
   align = "center",
   offset = 6,
   delay,
+  closeDelay,
+  closeOnClick = false,
+  interactive = false,
   disabled = false,
   className,
   children,
@@ -76,10 +85,22 @@ export function Tooltip({
 }: TooltipProps) {
   const hasProvider = useContext(HasTooltipProvider);
   const effectiveDelay = delay ?? (hasProvider ? undefined : DEFAULT_TOOLTIP_DELAY);
-  if (disabled) return children;
+  if (disabled || content === null || content === undefined || content === "") return children;
+  const rootOpenProps = open !== undefined ? { open } : {};
   return (
-    <BaseTooltip.Root open={open} defaultOpen={defaultOpen} onOpenChange={(next) => onOpenChange?.(next)}>
-      <BaseTooltip.Trigger {...triggerProps} delay={effectiveDelay} render={children} />
+    <BaseTooltip.Root
+      {...rootOpenProps}
+      defaultOpen={defaultOpen}
+      disableHoverablePopup={!interactive}
+      onOpenChange={(next) => onOpenChange?.(next)}
+    >
+      <BaseTooltip.Trigger
+        {...triggerProps}
+        delay={effectiveDelay}
+        closeDelay={closeDelay}
+        closeOnClick={closeOnClick}
+        render={children}
+      />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner
           className="cf-positioner cf-tooltip-positioner"
@@ -88,7 +109,11 @@ export function Tooltip({
           sideOffset={offset}
           collisionPadding={8}
         >
-          <BaseTooltip.Popup className={cx("cf-tooltip", className)} dir="auto">
+          <BaseTooltip.Popup
+            className={cx("cf-tooltip", className)}
+            data-interactive={interactive || undefined}
+            dir="auto"
+          >
             <span>{content}</span>
             {shortcut && <kbd className="cf-tooltip-kbd">{shortcut}</kbd>}
           </BaseTooltip.Popup>
