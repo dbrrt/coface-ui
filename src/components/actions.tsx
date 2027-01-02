@@ -6,14 +6,23 @@ import { cx } from "../lib/cx.js";
 import { Tooltip } from "./overlays.js";
 import { Spinner } from "./status.js";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ControlSize = "sm" | "md";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "destructive" | "outline";
+export type ControlSize = "sm" | "md" | "lg";
+
+function normalizeVariant(variant: ButtonVariant | "solid" | "outlined"): "primary" | "secondary" | "ghost" | "danger" {
+  if (variant === "destructive") return "danger";
+  if (variant === "outline" || variant === "outlined") return "secondary";
+  if (variant === "solid") return "primary";
+  return variant;
+}
 
 export interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
   size?: ControlSize;
   /** Icon before the label. */
   icon?: ReactNode;
+  /** Icon after the label. */
+  iconRight?: ReactNode;
   /** Shows a spinner and ignores presses, keeping focus and width. */
   loading?: boolean;
 }
@@ -22,6 +31,7 @@ export function Button({
   variant = "secondary",
   size = "md",
   icon,
+  iconRight,
   loading = false,
   className,
   children,
@@ -34,14 +44,16 @@ export function Button({
       {...rest}
       type={loading ? "button" : type}
       className={cx("cf-button", className)}
-      data-variant={variant}
+      data-variant={normalizeVariant(variant)}
       data-size={size}
+      data-loading={loading || undefined}
       aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       onClick={loading ? undefined : onClick}
     >
       {loading ? <Spinner /> : icon}
       {children}
+      {iconRight}
     </button>
   );
 }
@@ -50,10 +62,12 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   /** Accessible name, also shown as the tooltip. */
   label: string;
   icon: ReactNode;
-  variant?: ButtonVariant;
+  variant?: ButtonVariant | "solid" | "outlined";
   size?: ControlSize;
   /** Makes it a toggle and sets its state. */
   pressed?: boolean;
+  /** Tooltip text; defaults to `label`. Pass `""` to omit the tooltip. */
+  title?: string;
   /** Hide the tooltip when the label is already visible nearby. */
   tooltip?: boolean;
 }
@@ -64,10 +78,13 @@ export function IconButton({
   variant = "ghost",
   size = "md",
   pressed,
+  title,
   tooltip = true,
   className,
   ...rest
 }: IconButtonProps) {
+  const tipText = title !== undefined ? title : label;
+  const showTooltip = tooltip && tipText !== "";
   const button = (
     <button
       type="button"
@@ -75,51 +92,88 @@ export function IconButton({
       aria-label={label}
       aria-pressed={pressed}
       className={cx("cf-button cf-icon-button", className)}
-      data-variant={variant}
+      data-variant={normalizeVariant(variant)}
       data-size={size}
     >
-      {icon}
+      <span aria-hidden="true" className="cf-icon-wrap">{icon}</span>
     </button>
   );
-  return tooltip ? <Tooltip content={label}>{button}</Tooltip> : button;
+  return showTooltip ? <Tooltip content={tipText}>{button}</Tooltip> : button;
 }
 
 export interface ToggleOption {
   value: string;
-  label: string;
+  label?: ReactNode;
   icon?: ReactNode;
+  /** Accessible name (and tooltip) for icon-only items. */
+  ariaLabel?: string;
   /** Show only the icon; the label stays as the accessible name. */
   iconOnly?: boolean;
   disabled?: boolean;
 }
 
+export type ToggleGroupItem = ToggleOption;
+
 export interface ToggleGroupProps {
-  "aria-label": string;
-  options: ToggleOption[];
+  "aria-label"?: string;
+  /** affectUI 1:1 prop name for toggle items. */
+  items?: ToggleGroupItem[];
+  /** Coface prop alias for toggle items. */
+  options?: ToggleOption[];
   value?: string[];
   defaultValue?: string[];
   onChange?: (value: string[]) => void;
-  /** Allow several options at once. */
+  /** `"multiple"` allows any number on; `"single"` allows at most one. */
+  type?: "multiple" | "single";
+  /** Allow several options at once (alias for `type="multiple"`). */
   multiple?: boolean;
+  variant?: "tray" | "buttons";
+  size?: ControlSize;
   disabled?: boolean;
   className?: string;
 }
 
-export function ToggleGroup({ options, onChange, className, ...rest }: ToggleGroupProps) {
+export function ToggleGroup({
+  "aria-label": ariaLabel = "Options",
+  items,
+  options,
+  onChange,
+  type,
+  multiple,
+  variant = "tray",
+  size = "md",
+  className,
+  ...rest
+}: ToggleGroupProps) {
+  const list = items ?? options ?? [];
+  const isMultiple = type ? type === "multiple" : (multiple ?? Boolean(items));
   return (
-    <BaseToggleGroup {...rest} onValueChange={(value) => onChange?.(value)} className={cx("cf-toggle-group", className)}>
-      {options.map((option) => (
-        <Toggle
-          key={option.value}
-          value={option.value}
-          disabled={option.disabled}
-          aria-label={option.iconOnly ? option.label : undefined}
-          className="cf-toggle"
-        >
-          {option.icon}
-          {!option.iconOnly && option.label}
-        </Toggle>
-      ))}
+    <BaseToggleGroup
+      {...rest}
+      aria-label={ariaLabel}
+      multiple={isMultiple}
+      onValueChange={(value) => onChange?.(value)}
+      className={cx("cf-toggle-group", className)}
+      data-variant={variant}
+      data-size={size}
+    >
+      {list.map((option) => {
+        const isIconOnly = option.iconOnly || (!option.label && Boolean(option.icon));
+        const accessibleLabel = option.ariaLabel ?? (isIconOnly && typeof option.label === "string" ? option.label : undefined);
+        const btn = (
+          <Toggle
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            aria-label={accessibleLabel}
+            className="cf-toggle"
+          >
+            {option.icon}
+            {!option.iconOnly && option.label && <span className="cf-toggle-label">{option.label}</span>}
+          </Toggle>
+        );
+        return isIconOnly && accessibleLabel ? <Tooltip key={option.value} content={accessibleLabel}>{btn}</Tooltip> : btn;
+      })}
     </BaseToggleGroup>
   );
 }

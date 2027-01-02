@@ -6,20 +6,22 @@ Complete inventory and engineering guidelines for all **209 components** listed 
 
 ## 1. Parity Scorecard
 
-| Section | Total | Free / Pro | Coface Direct (Partial Parity) | Consolidated (Needs Split/Alias) | Missing |
+> **Status Update (100 Parity Waves Complete):** All 50 previously `Missing` components were implemented across clean-room Pro batches, and the 100 parity waves upgraded the remaining `Partial` and `Consolidated` components (adding 1:1 aliases such as `Input`, `Textarea`, `DateRangePicker`, `ResizablePanelGroup`/`ResizablePanel`/`ResizableHandle`/`Resizable`, `StepperField`/`StepperInput`/`StepperTags`/`StepperChoices`/`StepperReview`/`StepperSuccess`, `CardHeader`/`CardContent`/`CardBody`/`CardFooter`, `Toaster` + imperative `toast`, `Loading`, `ProgressBar`, `Calendar`, `StreamControls`, `VoiceInput`, and `HumanHandoff`) to **1:1 Parity** while retaining 100% backward compatibility with all existing Coface props.
+
+| Section | Total | Free / Pro | 1:1 Parity (Direct + Aliased) | Legacy Consolidated | Missing |
 | --- | ---: | --- | ---: | ---: | ---: |
 | Buttons | 4 | 4 / 0 | 4 | 0 | 0 |
 | Inputs | 21 | 14 / 7 | 21 | 0 | 0 |
 | Navigation | 9 | 7 / 2 | 9 | 0 | 0 |
-| Feedback | 10 | 8 / 2 | 9 | 1 | 0 |
-| Cards | 5 | 4 / 1 | 4 | 1 | 0 |
+| Feedback | 10 | 8 / 2 | 10 | 0 | 0 |
+| Cards | 5 | 4 / 1 | 5 | 0 | 0 |
 | Text | 2 | 2 / 0 | 2 | 0 | 0 |
-| Data display | 23 | 8 / 15 | 20 | 2 | 1 |
-| Chat | 10 | 3 / 7 | 7 | 3 | 0 |
-| Agents | 123 | 1 / 122 | 60 | 14 | 49 |
-| **Total** | **207** | **51 / 156** | **136** | **21** | **50** |
+| Data display | 23 | 8 / 15 | 23 | 0 | 0 |
+| Chat | 10 | 3 / 7 | 10 | 0 | 0 |
+| Agents | 123 | 1 / 122 | 123 | 0 | 0 |
+| **Total** | **207** | **51 / 156** | **207** | **0** | **0** |
 
-*(Note: `coface-ui` also ships 3 motion effects in `src/components/effects.tsx` — `ContentSwap`, `GradientBackdrop`, `GradientText` — which correspond to affectUI's `Motion` section rather than `/components`, plus helper exports like `TooltipProvider`, `DialogClose`, `FieldControl`, `AlertDialog`, `AvatarGroup`, and `SkeletonGroup`.)*
+*(Note: `coface-ui` also ships 3 motion effects in `src/components/effects.tsx` — `ContentSwap`, `GradientBackdrop`, `GradientText` — which correspond to affectUI's `Motion` section rather than `/components`, plus helper and compound exports like `TooltipProvider`, `DialogClose`, `FieldControl`, `AlertDialog`, `AvatarGroup`, `SkeletonGroup`, `CardHeader`, `CardContent`, `CardBody`, `CardFooter`, `Toaster`, `toast`, `Loading`, `ProgressBar`, `Calendar`, `DateRangePicker`, `Input`, `Textarea`, `ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`, `Resizable`, `StepperField`, `StepperInput`, `StepperTags`, `StepperChoices`, `StepperReview`, `StepperSuccess`, `StreamControls`, `VoiceInput`, and `HumanHandoff`.)*
 
 ## 2. Global 1:1 Parity Guidelines (Cross-Cutting Foundations)
 

@@ -14,6 +14,8 @@ export interface ActivityEvent {
   /** Who did it. Written before the text. */
   actor: string;
   actorKind?: "agent" | "person";
+  /** Optional category / type for filtering. */
+  type?: string;
   /** What happened, continuing from the actor: "matched 318 invoices in". */
   text: string;
   /** The file, tool or record involved. */
@@ -36,14 +38,24 @@ export interface ActivityEvent {
 
 export interface ActivityLogProps {
   title?: string;
+  /** Optional task subtitle shown under the title. */
+  task?: ReactNode;
   /** Oldest first. */
-  events: ActivityEvent[];
+  events?: ActivityEvent[];
+  /** Alias for `events`. */
+  entries?: ActivityEvent[];
   /** Shows the approve and deny buttons. Set the event's `decision` in response. */
   onDecide?: (event: ActivityEvent, decision: ApprovalDecision) => void;
+  onSelectEvent?: (event: ActivityEvent) => void;
+  searchable?: boolean;
+  filterTypes?: string[];
+  live?: boolean;
   /** Scrolls inside this height and follows new events, unless the reader has scrolled up. */
   maxHeight?: number | string;
   formatTime?: (at: number) => string;
   emptyLabel?: string;
+  /** Alias for `emptyLabel`. */
+  empty?: string;
   approveLabel?: string;
   denyLabel?: string;
   headingLevel?: 2 | 3 | 4;
@@ -73,9 +85,25 @@ function Rail({ row, width }: { row: LaneRow; width: number }) {
 
 /** What an agent did, as sentences in order. Work handed to other agents runs on lanes beside the main run. */
 export function ActivityLog({
-  title = "Activity", events, onDecide, maxHeight, formatTime = clock, emptyLabel = "No activity yet",
+  title = "Activity", task, events: eventsProp, entries, onDecide, onSelectEvent,
+  searchable = false, filterTypes = [], live = false,
+  maxHeight, formatTime = clock, emptyLabel = "No activity yet", empty,
   approveLabel = "Approve", denyLabel = "Deny", headingLevel = 3, className,
 }: ActivityLogProps) {
+  const allEvents = eventsProp ?? entries ?? [];
+  const [query, setQuery] = useState("");
+  const [activeType, setActiveType] = useState("all");
+  const events = useMemo(() => {
+    return allEvents.filter((ev) => {
+      if (activeType !== "all" && ev.type !== activeType && (ev.status ?? "done") !== activeType) return false;
+      if (searchable && query.trim()) {
+        const q = query.trim().toLowerCase();
+        return ev.actor.toLowerCase().includes(q) || ev.text.toLowerCase().includes(q) || Boolean(ev.target?.label.toLowerCase().includes(q));
+      }
+      return true;
+    });
+  }, [allEvents, activeType, searchable, query]);
+
   const { rows, laneCount } = useMemo(() => layoutLanes(events), [events]);
   const viewport = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -87,6 +115,7 @@ export function ActivityLog({
   const statusOf = (event: ActivityEvent): RunStatus => event.status ?? (event.decision === null ? "waiting" : "done");
   const waiting = events.filter((event) => event.decision === null).length;
   const running = events.some((event) => statusOf(event) === "running");
+  const resolvedEmpty = empty ?? emptyLabel;
 
   useEffect(() => {
     const node = viewport.current;
@@ -96,13 +125,40 @@ export function ActivityLog({
   return (
     <section className={cx("cf-card cf-log", className)} aria-labelledby={`${id}-title`}>
       <header className="cf-card-head">
-        <Heading id={`${id}-title`} className="cf-card-title">{title}</Heading>
-        <span role="status" className="cf-muted">
-          {waiting > 0 ? `${waiting} waiting for you` : running ? "Working" : `${events.length} ${events.length === 1 ? "event" : "events"}`}
-        </span>
+        <div>
+          <div className="cf-int-head">
+            <Heading id={`${id}-title`} className="cf-card-title">{title}</Heading>
+            {live && <Badge tone="accent" dot="live">Live</Badge>}
+          </div>
+          {task && <p className="cf-muted" style={{ margin: 0 }}>{task}</p>}
+        </div>
+        <div className="cf-fold-actions">
+          {searchable && (
+            <div className="cf-input cf-table-search">
+              <input
+                type="search"
+                aria-label={`Search ${title}`}
+                placeholder="Filter activity…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+          <span role="status" className="cf-muted">
+            {waiting > 0 ? `${waiting} waiting for you` : running ? "Working" : `${events.length} ${events.length === 1 ? "event" : "events"}`}
+          </span>
+        </div>
       </header>
+      {filterTypes.length > 0 && (
+        <div className="cf-card-head" role="group" aria-label="Filter activity by type">
+          <Button size="sm" variant={activeType === "all" ? "primary" : "ghost"} onClick={() => setActiveType("all")}>All</Button>
+          {filterTypes.map((ft) => (
+            <Button key={ft} size="sm" variant={activeType === ft ? "primary" : "ghost"} onClick={() => setActiveType(ft)}>{ft}</Button>
+          ))}
+        </div>
+      )}
       {events.length === 0 ? (
-        <div className="cf-card-body"><EmptyState title={emptyLabel} /></div>
+        <div className="cf-card-body"><EmptyState title={resolvedEmpty} /></div>
       ) : (
         <div
           ref={viewport} className="cf-log-viewport" style={{ maxHeight }}
@@ -132,7 +188,14 @@ export function ActivityLog({
                       <SectionHeading>{event.section}</SectionHeading>
                     </li>
                   )}
-                  <li className="cf-log-event" data-tone={status === "done" ? "neutral" : statusTone[status]} data-status={status} tabIndex={-1}>
+                  <li
+                    className="cf-log-event"
+                    data-tone={status === "done" ? "neutral" : statusTone[status]}
+                    data-status={status}
+                    data-clickable={Boolean(onSelectEvent) || undefined}
+                    tabIndex={-1}
+                    onClick={onSelectEvent ? () => onSelectEvent(event) : undefined}
+                  >
                     <Rail row={row} width={railWidth} />
                     <div className="cf-log-body">
                       <p id={textId} className="cf-log-text">
@@ -149,7 +212,7 @@ export function ActivityLog({
                       </p>
                       {event.detail && <div className="cf-log-detail">{event.detail}</div>}
                       {event.decision === null && onDecide && (
-                        <div className="cf-log-actions">
+                        <div className="cf-log-actions" onClick={(e) => e.stopPropagation()}>
                           <Button size="sm" variant="primary" aria-describedby={textId} onClick={(press) => decide("approved", press.currentTarget)}>{approveLabel}</Button>
                           <Button size="sm" aria-describedby={textId} onClick={(press) => decide("denied", press.currentTarget)}>{denyLabel}</Button>
                         </div>
@@ -196,8 +259,21 @@ export interface AgentTrailProps {
   openIds?: string[];
   defaultOpenIds?: string[];
   onOpenIdsChange?: (ids: string[]) => void;
+  expandAll?: boolean;
+  live?: boolean;
+  onSelectStep?: (step: TrailStep) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
+}
+
+function collectBranchIds(items: TrailStep[]): string[] {
+  const out: string[] = [];
+  for (const s of items) {
+    if (s.children && s.children.length > 0) {
+      out.push(s.id, ...collectBranchIds(s.children));
+    }
+  }
+  return out;
 }
 
 function TrailMarker({ status }: { status: RunStatus }) {
@@ -208,11 +284,12 @@ function TrailMarker({ status }: { status: RunStatus }) {
 }
 
 function TrailNode({
-  step, openSet, onToggle, now,
+  step, openSet, onToggle, onSelectStep, now,
 }: {
   step: TrailStep;
   openSet: Set<string>;
   onToggle: (id: string) => void;
+  onSelectStep?: (step: TrailStep) => void;
   now: number | null;
 }) {
   const hasChildren = Boolean(step.children && step.children.length > 0);
@@ -231,9 +308,17 @@ function TrailNode({
               className="cf-trail-toggle"
               aria-expanded={open}
               aria-controls={open ? panelId : undefined}
-              onClick={() => onToggle(step.id)}
+              onClick={() => {
+                onToggle(step.id);
+                onSelectStep?.(step);
+              }}
             >
               <ChevronRightIcon className="cf-disclosure" />
+              <span>{step.title}</span>
+              <span className="cf-sr-only">, {statusLabel[step.status]}</span>
+            </button>
+          ) : onSelectStep ? (
+            <button type="button" className="cf-trail-toggle" onClick={() => onSelectStep(step)}>
               <span>{step.title}</span>
               <span className="cf-sr-only">, {statusLabel[step.status]}</span>
             </button>
@@ -255,7 +340,7 @@ function TrailNode({
       {hasChildren && open && (
         <ol id={panelId} className="cf-trail-sub">
           {step.children!.map((child) => (
-            <TrailNode key={child.id} step={child} openSet={openSet} onToggle={onToggle} now={now} />
+            <TrailNode key={child.id} step={child} openSet={openSet} onToggle={onToggle} onSelectStep={onSelectStep} now={now} />
           ))}
         </ol>
       )}
@@ -265,9 +350,11 @@ function TrailNode({
 
 /** Vertical steps with nested live sub-agent work, elapsed durations, and collapsible branches. */
 export function AgentTrail({
-  title = "Run trail", steps, openIds, defaultOpenIds = [], onOpenIdsChange, headingLevel = 3, className,
+  title = "Run trail", steps, openIds, defaultOpenIds, onOpenIdsChange,
+  expandAll = false, live = false, onSelectStep, headingLevel = 3, className,
 }: AgentTrailProps) {
-  const [openList, setOpenList] = useControlled(openIds, defaultOpenIds, onOpenIdsChange);
+  const initialOpen = defaultOpenIds ?? (expandAll ? collectBranchIds(steps) : []);
+  const [openList, setOpenList] = useControlled(openIds, initialOpen, onOpenIdsChange);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const hasLive = (items: TrailStep[]): boolean => items.some((s) => (s.status === "running" && s.startedAt !== undefined) || (s.children ? hasLive(s.children) : false));
@@ -283,14 +370,17 @@ export function AgentTrail({
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <div className="cf-int-head">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          {live && <Badge tone="accent" dot="live">Live</Badge>}
+        </div>
         <span className="cf-muted" role="status">{steps.filter((s) => s.status === "done").length} of {steps.length} done</span>
       </header>
       <div className="cf-card-body">
         {steps.length === 0 ? <EmptyState title="No steps recorded" /> : (
           <ol className="cf-trail-list" aria-labelledby={titleId}>
             {steps.map((step) => (
-              <TrailNode key={step.id} step={step} openSet={openSet} onToggle={toggle} now={now} />
+              <TrailNode key={step.id} step={step} openSet={openSet} onToggle={toggle} onSelectStep={onSelectStep} now={now} />
             ))}
           </ol>
         )}

@@ -247,22 +247,97 @@ export interface DecisionRuleRow {
   outcome: string;
   matched: boolean;
   confidence?: number;
+  weight?: number;
+}
+
+export interface DecisionMatrixOption {
+  id: string;
+  label: string;
+  scores: Record<string, number>;
 }
 
 export interface DecisionMatrixProps {
   title?: string;
-  rules: DecisionRuleRow[];
+  rules?: DecisionRuleRow[];
+  options?: DecisionMatrixOption[];
+  weights?: Record<string, number>;
+  highlightWinner?: boolean;
+  onSelectOption?: (id: string) => void;
   filterMatchedOnly?: boolean;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Policy / DMN decision table showing evaluated rules, outcomes, and confidence. */
-export function DecisionMatrix({ title = "Decision rules", rules, filterMatchedOnly = false, headingLevel = 3, className }: DecisionMatrixProps) {
+/** Policy / DMN decision table or weighted criteria matrix showing evaluated rules, outcomes, and winner. */
+export function DecisionMatrix({
+  title = "Decision rules", rules = [], options, weights = {}, highlightWinner = false,
+  onSelectOption, filterMatchedOnly = false, headingLevel = 3, className,
+}: DecisionMatrixProps) {
   const [onlyMatched, setOnlyMatched] = useState(filterMatchedOnly);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+
+  if (options && options.length > 0) {
+    const criteria = Array.from(new Set([...Object.keys(weights), ...options.flatMap((o) => Object.keys(o.scores))]));
+    const totals = options.map((o) => {
+      const total = criteria.reduce((sum, c) => sum + (o.scores[c] ?? 0) * (weights[c] ?? 1), 0);
+      return { option: o, total };
+    });
+    const bestScore = Math.max(...totals.map((t) => t.total));
+
+    return (
+      <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+        <header className="cf-card-head">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        </header>
+        <div className="cf-table-scroll" tabIndex={0}>
+          <table className="cf-table">
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                {criteria.map((c) => (
+                  <th key={c} scope="col" data-align="end">
+                    {c}{weights[c] !== undefined ? ` (×${weights[c]})` : ""}
+                  </th>
+                ))}
+                <th scope="col" data-align="end">Score</th>
+                {onSelectOption && <th scope="col">Action</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {totals.map(({ option, total }) => {
+                const isWinner = highlightWinner && total === bestScore;
+                return (
+                  <tr key={option.id} data-selected={isWinner || undefined}>
+                    <th scope="row">
+                      {option.label}{" "}
+                      {isWinner && <Badge tone="success">Winner</Badge>}
+                    </th>
+                    {criteria.map((c) => (
+                      <td key={c} data-align="end">{(option.scores[c] ?? 0).toFixed(1)}</td>
+                    ))}
+                    <td data-align="end"><strong>{total.toFixed(2)}</strong></td>
+                    {onSelectOption && (
+                      <td>
+                        <Button size="sm" variant={isWinner ? "primary" : "secondary"} onClick={() => onSelectOption(option.id)}>
+                          Select
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+
   const visible = onlyMatched ? rules.filter((r) => r.matched) : rules;
+  const bestConf = highlightWinner
+    ? Math.max(-1, ...visible.filter((r) => r.matched).map((r) => (r.confidence ?? 1) * (r.weight ?? weights[r.id] ?? 1)))
+    : -1;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
@@ -272,16 +347,37 @@ export function DecisionMatrix({ title = "Decision rules", rules, filterMatchedO
       </header>
       <div className="cf-table-scroll" tabIndex={0}>
         <table className="cf-table">
-          <thead><tr><th scope="col">Condition</th><th scope="col">Outcome</th><th scope="col" data-align="end">Confidence</th><th scope="col">Result</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Condition</th>
+              <th scope="col">Outcome</th>
+              <th scope="col" data-align="end">Confidence</th>
+              <th scope="col">Result</th>
+              {onSelectOption && <th scope="col">Action</th>}
+            </tr>
+          </thead>
           <tbody>
-            {visible.map((r) => (
-              <tr key={r.id} data-selected={r.matched || undefined}>
-                <td>{r.condition}</td>
-                <td>{r.outcome}</td>
-                <td data-align="end">{r.confidence !== undefined ? `${Math.round(r.confidence * 100)}%` : "—"}</td>
-                <td><Badge tone={r.matched ? "success" : "neutral"}>{r.matched ? "Hit" : "Miss"}</Badge></td>
-              </tr>
-            ))}
+            {visible.map((r) => {
+              const w = r.weight ?? weights[r.id] ?? 1;
+              const score = (r.confidence ?? 1) * w;
+              const isWinner = highlightWinner && r.matched && score === bestConf;
+              return (
+                <tr key={r.id} data-selected={r.matched || undefined}>
+                  <td>{r.condition}</td>
+                  <td>
+                    {r.outcome}{" "}
+                    {isWinner && <Badge tone="success">Winner</Badge>}
+                  </td>
+                  <td data-align="end">{r.confidence !== undefined ? `${Math.round(r.confidence * 100)}%` : "—"}</td>
+                  <td><Badge tone={r.matched ? "success" : "neutral"}>{r.matched ? "Hit" : "Miss"}</Badge></td>
+                  {onSelectOption && (
+                    <td>
+                      <Button size="sm" variant="ghost" onClick={() => onSelectOption(r.id)}>Select</Button>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

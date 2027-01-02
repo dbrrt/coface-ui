@@ -181,37 +181,49 @@ export interface PhaseTiming {
 export interface PlanActualTimelineProps {
   title?: string;
   phases: PhaseTiming[];
+  now?: number;
+  showVariance?: boolean;
+  onSelectItem?: (phase: PhaseTiming) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Compares planned vs actual phase duration and calls out human-approval wait time. */
-export function PlanActualTimeline({ title = "Plan vs actual", phases, headingLevel = 3, className }: PlanActualTimelineProps) {
+export function PlanActualTimeline({
+  title = "Plan vs actual", phases, now, showVariance = false, onSelectItem, headingLevel = 3, className,
+}: PlanActualTimelineProps) {
   const [table, setTable] = useState(false);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const maxMs = Math.max(1, ...phases.flatMap((p) => [p.plannedMs, p.actualMs]));
+  const maxMs = Math.max(1, now ?? 0, ...phases.flatMap((p) => [p.plannedMs, p.actualMs]));
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <div>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          {now !== undefined && <span className="cf-time">Elapsed {formatDuration(now)}</span>}
+        </div>
         <Button size="sm" variant="ghost" aria-pressed={table} onClick={() => setTable(!table)}>Table</Button>
       </header>
       <div className="cf-card-body">
         {table ? (
           <div className="cf-table-scroll" tabIndex={0}>
             <table className="cf-table">
-              <thead><tr><th scope="col">Phase</th><th scope="col" data-align="end">Planned</th><th scope="col" data-align="end">Actual</th><th scope="col">Wait</th></tr></thead>
+              <thead><tr><th scope="col">Phase</th><th scope="col" data-align="end">Planned</th><th scope="col" data-align="end">Actual</th>{showVariance && <th scope="col" data-align="end">Variance</th>}<th scope="col">Wait</th></tr></thead>
               <tbody>
-                {phases.map((p) => (
-                  <tr key={p.id}>
-                    <th scope="row">{p.label}</th>
-                    <td data-align="end">{formatDuration(p.plannedMs)}</td>
-                    <td data-align="end">{formatDuration(p.actualMs)}</td>
-                    <td>{p.blockedBy && p.blockedBy !== "none" ? p.blockedBy : "—"}</td>
-                  </tr>
-                ))}
+                {phases.map((p) => {
+                  const diff = p.actualMs - p.plannedMs;
+                  return (
+                    <tr key={p.id} data-clickable={Boolean(onSelectItem) || undefined} onClick={onSelectItem ? () => onSelectItem(p) : undefined}>
+                      <th scope="row">{p.label}</th>
+                      <td data-align="end">{formatDuration(p.plannedMs)}</td>
+                      <td data-align="end">{formatDuration(p.actualMs)}</td>
+                      {showVariance && <td data-align="end">{diff >= 0 ? `+${formatDuration(diff)}` : `-${formatDuration(Math.abs(diff))}`}</td>}
+                      <td>{p.blockedBy && p.blockedBy !== "none" ? p.blockedBy : "—"}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -219,12 +231,23 @@ export function PlanActualTimeline({ title = "Plan vs actual", phases, headingLe
           <ul className="cf-plan-actual">
             {phases.map((p) => {
               const over = p.actualMs > p.plannedMs;
+              const diff = p.actualMs - p.plannedMs;
               return (
-                <li key={p.id}>
+                <li
+                  key={p.id}
+                  data-clickable={Boolean(onSelectItem) || undefined}
+                  onClick={onSelectItem ? () => onSelectItem(p) : undefined}
+                >
                   <div className="cf-int-head">
                     <span>{p.label}</span>
                     {p.blockedBy === "approval" && <Badge tone="warning">Blocked on you</Badge>}
+                    {showVariance && diff !== 0 && (
+                      <Badge tone={over ? "warning" : "success"}>
+                        {over ? `+${formatDuration(diff)}` : `-${formatDuration(Math.abs(diff))}`}
+                      </Badge>
+                    )}
                     <span className="cf-time" style={{ marginLeft: "auto" }}>{formatDuration(p.actualMs)} / {formatDuration(p.plannedMs)}</span>
+                    {onSelectItem && <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); onSelectItem(p); }}>Inspect</Button>}
                   </div>
                   <div className="cf-dual-bars" aria-hidden="true">
                     <span className="cf-dual-plan" style={{ width: `${(p.plannedMs / maxMs) * 100}%` }} />
@@ -250,24 +273,30 @@ export interface InferenceTraceProps {
   title?: string;
   model: string;
   phases: InferencePhase[];
+  tokensPerSec?: number;
+  cost?: string | number;
+  onSelectStep?: (phase: InferencePhase) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Local or API inference breakdown showing prefill vs decode duration and tokens/sec. */
-export function InferenceTrace({ title = "Inference trace", model, phases, headingLevel = 3, className }: InferenceTraceProps) {
+export function InferenceTrace({
+  title = "Inference trace", model, phases, tokensPerSec, cost, onSelectStep, headingLevel = 3, className,
+}: InferenceTraceProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const totalMs = phases.reduce((s, p) => s + p.durationMs, 0) || 1;
   const totalTok = phases.reduce((s, p) => s + p.tokens, 0);
-  const tps = totalMs > 0 ? Math.round((totalTok / totalMs) * 1000) : 0;
+  const tps = tokensPerSec ?? (totalMs > 0 ? Math.round((totalTok / totalMs) * 1000) : 0);
+  const costText = typeof cost === "number" ? `$${cost.toFixed(4)}` : cost;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <div>
           <Heading id={titleId} className="cf-card-title">{title}</Heading>
-          <span className="cf-muted">{model}</span>
+          <span className="cf-muted">{model}{costText ? ` · ${costText}` : ""}</span>
         </div>
         <Badge tone="accent">{tps} tok/s</Badge>
       </header>
@@ -283,6 +312,7 @@ export function InferenceTrace({ title = "Inference trace", model, phases, headi
               <span>{p.name}</span>
               <span className="cf-time">{p.tokens.toLocaleString()} tok</span>
               <span className="cf-time">{formatDuration(p.durationMs)}</span>
+              {onSelectStep && <Button size="sm" variant="ghost" onClick={() => onSelectStep(p)}>Details</Button>}
             </li>
           ))}
         </ul>

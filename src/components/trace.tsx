@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { cx } from "../lib/cx.js";
 import { useControlled, useNow } from "../lib/hooks.js";
 import { ChevronRightIcon, CopyIcon } from "../lib/icons.js";
-import { formatDuration, statusLabel, statusTone } from "../lib/run.js";
+import { formatDuration, statusLabel, statusTone, type RunStatus } from "../lib/run.js";
 import { flameLevels, traceEnd, traceRows, type TraceSpan } from "../lib/trace.js";
 import { Button, IconButton } from "./actions.js";
 import { SegmentedControl } from "./navigation.js";
@@ -19,31 +19,100 @@ export interface TraceProps {
 export interface TraceWaterfallProps extends TraceProps {
   /** Makes the names buttons. */
   onSelect?: (span: TraceSpan) => void;
+  /** Alias for `onSelect`. */
+  onSelectSpan?: (span: TraceSpan) => void;
   selectedId?: string;
+  /** Alias for `selectedId`. */
+  selectedSpanId?: string;
+  searchable?: boolean;
+  minDurationMs?: number;
+  showCriticalPath?: boolean;
 }
 
 const percent = (value: number) => `${value * 100}%`;
 
+function computeCriticalPath(spans: TraceSpan[], end: number): Set<string> {
+  if (spans.length === 0) return new Set();
+  const byId = new Map(spans.map((s) => [s.id, s]));
+  const latest = spans.reduce((best, s) => ((s.endMs ?? end) > (best.endMs ?? end) ? s : best), spans[0]!);
+  const critical = new Set<string>();
+  let cur: TraceSpan | undefined = latest;
+  while (cur && !critical.has(cur.id)) {
+    critical.add(cur.id);
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+  }
+  return critical;
+}
+
 /** Every step of a run on one time axis, nested under what started it. */
-export function TraceWaterfall({ title = "Trace", spans, onSelect, selectedId, headingLevel = 3, className }: TraceWaterfallProps) {
+export function TraceWaterfall({
+  title = "Trace",
+  spans,
+  onSelect,
+  onSelectSpan,
+  selectedId,
+  selectedSpanId,
+  searchable = false,
+  minDurationMs,
+  showCriticalPath = false,
+  headingLevel = 3,
+  className,
+}: TraceWaterfallProps) {
   const [folded, setFolded] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const end = traceEnd(spans);
+  const selectHandler = onSelect ?? onSelectSpan;
+  const activeId = selectedId ?? selectedSpanId;
+  const criticalSet = useMemo(() => (showCriticalPath ? computeCriticalPath(spans, end) : new Set<string>()), [spans, end, showCriticalPath]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return traceRows(spans, folded).filter(({ span }) => {
+      const dur = (span.endMs ?? end) - span.startMs;
+      if (minDurationMs !== undefined && dur < minDurationMs) return false;
+      if (q && !span.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [spans, folded, query, minDurationMs, end]);
+
   return (
     <section className={cx("cf-card cf-trace", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        {spans.length > 0 && <span className="cf-time">{formatDuration(end)}</span>}
+        <div className="cf-fold-actions">
+          {searchable && (
+            <div className="cf-input cf-trace-search">
+              <input
+                type="search"
+                aria-label="Filter trace spans"
+                placeholder="Filter spans…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+          {showCriticalPath && spans.length > 0 && <Badge tone="warning">Critical path</Badge>}
+          {spans.length > 0 && <span className="cf-time">{formatDuration(end)}</span>}
+        </div>
       </header>
-      {spans.length === 0 ? <div className="cf-card-body"><EmptyState title="Nothing recorded" /></div> : (
+      {spans.length === 0 ? <div className="cf-card-body"><EmptyState title="Nothing recorded" /></div> : rows.length === 0 ? (
+        <div className="cf-card-body"><EmptyState title="No matching spans" /></div>
+      ) : (
         <ul aria-labelledby={titleId}>
-          {traceRows(spans, folded).map(({ span, depth, children }) => {
+          {rows.map(({ span, depth, children }) => {
             const status = span.status ?? (span.endMs === undefined ? "running" : "done");
             const open = !folded.includes(span.id);
             const stop = span.endMs ?? end;
+            const isCritical = criticalSet.has(span.id);
             return (
-              <li key={span.id} data-tone={statusTone[status]} aria-current={span.id === selectedId || undefined}>
+              <li
+                key={span.id}
+                data-tone={statusTone[status]}
+                data-critical={isCritical || undefined}
+                aria-current={span.id === activeId || undefined}
+              >
                 <span className="cf-trace-name" style={{ paddingLeft: Math.min(depth, 8) * 14 }}>
                   {children > 0 ? (
                     <IconButton
@@ -51,11 +120,17 @@ export function TraceWaterfall({ title = "Trace", spans, onSelect, selectedId, h
                       onClick={() => setFolded(open ? [...folded, span.id] : folded.filter((id) => id !== span.id))}
                     />
                   ) : <span className="cf-trace-indent" />}
-                  {onSelect ? <button type="button" onClick={() => onSelect(span)}>{span.name}</button> : <span>{span.name}</span>}
-                  <span className="cf-sr-only">, {statusLabel[status]}, starts at {formatDuration(span.startMs)}</span>
+                  {selectHandler ? <button type="button" onClick={() => selectHandler(span)}>{span.name}</button> : <span>{span.name}</span>}
+                  <span className="cf-sr-only">
+                    , {statusLabel[status]}, starts at {formatDuration(span.startMs)}{isCritical ? ", on critical path" : ""}
+                  </span>
                 </span>
                 <span className="cf-trace-track" aria-hidden="true">
-                  <span data-live={status === "running" || undefined} style={{ left: percent(span.startMs / end), width: percent(Math.max(0, stop - span.startMs) / end) }} />
+                  <span
+                    data-live={status === "running" || undefined}
+                    data-critical={isCritical || undefined}
+                    style={{ left: percent(span.startMs / end), width: percent(Math.max(0, stop - span.startMs) / end) }}
+                  />
                 </span>
                 <span className="cf-time">{formatDuration(stop - span.startMs)}</span>
               </li>
@@ -67,23 +142,122 @@ export function TraceWaterfall({ title = "Trace", spans, onSelect, selectedId, h
   );
 }
 
+export interface FlameGraphNode {
+  id: string;
+  name?: string;
+  label?: string;
+  durationMs?: number;
+  value?: number;
+  status?: RunStatus;
+  children?: FlameGraphNode[];
+}
+
+export interface FlameGraphProps {
+  title?: string;
+  spans?: TraceSpan[];
+  root?: FlameGraphNode;
+  zoomId?: string | null;
+  defaultZoomId?: string | null;
+  onZoomChange?: (id: string | null) => void;
+  search?: string | boolean;
+  colorBy?: "status" | "depth" | "name";
+  unit?: "ms" | "tokens" | "bytes" | (string & {});
+  headingLevel?: 2 | 3 | 4;
+  className?: string;
+}
+
+function flattenFlameTree(root: FlameGraphNode): TraceSpan[] {
+  const out: TraceSpan[] = [];
+  const visit = (node: FlameGraphNode, startMs: number, parentId?: string): number => {
+    const childList = node.children ?? [];
+    let cursor = startMs;
+    const ownVal = node.durationMs ?? node.value;
+    const spanId = node.id;
+    const entry: TraceSpan = {
+      id: spanId,
+      parentId,
+      name: node.name ?? node.label ?? node.id,
+      startMs,
+      status: node.status,
+    };
+    out.push(entry);
+    for (const child of childList) {
+      cursor = visit(child, cursor, spanId);
+    }
+    const endMs = ownVal !== undefined ? Math.max(startMs + ownVal, cursor) : Math.max(cursor, startMs + 1);
+    entry.endMs = endMs;
+    return endMs;
+  };
+  visit(root, 0);
+  return out;
+}
+
+const FLAME_TONES = ["accent", "success", "warning", "neutral"] as const;
+
+function hashTone(text: string): (typeof FLAME_TONES)[number] {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return FLAME_TONES[Math.abs(h) % FLAME_TONES.length]!;
+}
+
 /** Where the time went: wide is slow. Press a step to fill the width with it. */
-export function FlameGraph({ title = "Time by step", spans, headingLevel = 3, className }: TraceProps) {
-  const [zoomId, setZoomId] = useState<string | null>(null);
+export function FlameGraph({
+  title = "Time by step",
+  spans: spansProp,
+  root,
+  zoomId: controlledZoomId,
+  defaultZoomId = null,
+  onZoomChange,
+  search,
+  colorBy = "status",
+  unit = "ms",
+  headingLevel = 3,
+  className,
+}: FlameGraphProps) {
+  const [zoomId, setZoomId] = useControlled<string | null>(controlledZoomId, defaultZoomId, onZoomChange);
+  const [internalQuery, setInternalQuery] = useState("");
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+
+  const spans = useMemo(() => {
+    if (spansProp) return spansProp;
+    if (root) return flattenFlameTree(root);
+    return [];
+  }, [spansProp, root]);
+
+  const formatUnit = (val: number) => {
+    if (!unit || unit === "ms") return formatDuration(val);
+    if (unit === "bytes") return formatBytes(val);
+    return `${val.toLocaleString()} ${unit}`;
+  };
+
   const end = traceEnd(spans);
   const zoom = spans.find((span) => span.id === zoomId);
   const from = zoom?.startMs ?? 0;
   const to = zoom ? Math.max(zoom.endMs ?? end, from + 1) : end;
   const levels = flameLevels(spans);
   const shown = traceRows(spans).filter(({ span }) => span === zoom || (span.startMs < to && (span.endMs ?? end) > from));
+  const activeQuery = (typeof search === "string" ? search : search ? internalQuery : "").trim().toLowerCase();
+
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-muted" role="status">{zoom ? zoom.name : "Whole run"}, {formatDuration(to - from)}</span>
-        <Button size="sm" disabled={!zoom} onClick={() => setZoomId(null)}>Whole run</Button>
+        <div className="cf-fold-actions">
+          {search === true && (
+            <div className="cf-input cf-trace-search">
+              <input
+                type="search"
+                aria-label="Search flame frames"
+                placeholder="Search frames…"
+                value={internalQuery}
+                onChange={(e) => setInternalQuery(e.target.value)}
+              />
+            </div>
+          )}
+          <span className="cf-muted" role="status">{zoom ? zoom.name : "Whole run"}, {formatUnit(to - from)}</span>
+          <Button size="sm" disabled={!zoom} onClick={() => setZoomId(null)}>Whole run</Button>
+        </div>
       </header>
       {spans.length === 0 ? <div className="cf-card-body"><EmptyState title="Nothing recorded" /></div> : (
         <ul className="cf-flame" aria-labelledby={titleId} style={{ height: (Math.max(0, ...levels.values()) + 1) * 26 }}>
@@ -91,12 +265,30 @@ export function FlameGraph({ title = "Time by step", spans, headingLevel = 3, cl
             const left = Math.max(span.startMs, from);
             const right = Math.min(span.endMs ?? end, to);
             const status = span.status ?? (span.endMs === undefined ? "running" : "done");
-            const text = `${span.name}, ${formatDuration((span.endMs ?? end) - span.startMs)}`;
+            const level = levels.get(span.id) ?? 0;
+            const text = `${span.name}, ${formatUnit((span.endMs ?? end) - span.startMs)}`;
+            const matches = activeQuery ? span.name.toLowerCase().includes(activeQuery) : false;
+            const dimmed = Boolean(activeQuery && !matches);
+            const tone = status === "failed"
+              ? "danger"
+              : colorBy === "depth"
+                ? FLAME_TONES[level % FLAME_TONES.length]
+                : colorBy === "name"
+                  ? hashTone(span.name)
+                  : status === "running"
+                    ? "warning"
+                    : "accent";
             return (
-              <li key={span.id} style={{ top: (levels.get(span.id) ?? 0) * 26, left: percent((left - from) / (to - from)), width: percent((right - left) / (to - from)) }}>
+              <li key={span.id} style={{ top: level * 26, left: percent((left - from) / (to - from)), width: percent((right - left) / (to - from)) }}>
                 <button
-                  type="button" title={text} aria-label={status === "failed" ? `${text}, failed` : text} aria-pressed={span.id === zoomId}
-                  data-tone={status === "failed" ? "danger" : "accent"} onClick={() => setZoomId(span.id === zoomId ? null : span.id)}
+                  type="button"
+                  title={text}
+                  aria-label={status === "failed" ? `${text}, failed` : text}
+                  aria-pressed={span.id === zoomId}
+                  data-tone={tone}
+                  data-match={matches || undefined}
+                  data-dim={dimmed || undefined}
+                  onClick={() => setZoomId(span.id === zoomId ? null : span.id)}
                 >
                   {span.name}
                 </button>

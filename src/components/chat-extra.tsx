@@ -11,17 +11,30 @@ export interface CodeBlockProps {
   language?: string;
   filename?: string;
   lineNumbers?: boolean;
+  /** Alias for `lineNumbers`. */
+  showLineNumbers?: boolean;
   highlightLines?: number[];
+  wrap?: boolean;
+  maxHeight?: number | string;
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
+  onCopy?: (code: string) => void;
   className?: string;
 }
 
-/** Read-only code view with optional line numbers, line highlights and copy button. */
-export function CodeBlock({ code, language, filename, lineNumbers = true, highlightLines = [], className }: CodeBlockProps) {
+/** Read-only code view with optional line numbers, line highlights, collapse and copy button. */
+export function CodeBlock({
+  code, language, filename, lineNumbers, showLineNumbers, highlightLines = [],
+  wrap = false, maxHeight, collapsible = false, defaultCollapsed = false, onCopy, className,
+}: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const showNums = showLineNumbers ?? lineNumbers ?? true;
   const lines = code.replace(/\n$/, "").split("\n");
 
   const copy = () => {
     void navigator.clipboard?.writeText(code);
+    onCopy?.(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -30,23 +43,36 @@ export function CodeBlock({ code, language, filename, lineNumbers = true, highli
     <figure className={cx("cf-card cf-codeblock", className)}>
       <figcaption className="cf-codeblock-head">
         <span className="cf-muted">{filename ?? language ?? "Code"}</span>
-        <Button size="sm" variant="ghost" icon={copied ? <CheckIcon /> : <CopyIcon />} onClick={copy}>
-          {copied ? "Copied" : "Copy"}
-        </Button>
+        <div className="cf-fold-actions">
+          {collapsible && (
+            <Button size="sm" variant="ghost" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? `Expand (${lines.length} lines)` : "Collapse"}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" icon={copied ? <CheckIcon /> : <CopyIcon />} onClick={copy}>
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
       </figcaption>
-      <pre className="cf-codeblock-pre">
-        <code>
-          {lines.map((line, idx) => {
-            const num = idx + 1;
-            return (
-              <span key={num} className="cf-code-line" data-highlight={highlightLines.includes(num) || undefined}>
-                {lineNumbers && <span className="cf-code-num" aria-hidden="true">{num}</span>}
-                <span>{line || " "}</span>
-              </span>
-            );
-          })}
-        </code>
-      </pre>
+      {!collapsed && (
+        <pre
+          className="cf-codeblock-pre"
+          data-wrap={wrap || undefined}
+          style={maxHeight !== undefined ? { maxHeight, overflowY: "auto" } : undefined}
+        >
+          <code>
+            {lines.map((line, idx) => {
+              const num = idx + 1;
+              return (
+                <span key={num} className="cf-code-line" data-highlight={highlightLines.includes(num) || undefined}>
+                  {showNums && <span className="cf-code-num" aria-hidden="true">{num}</span>}
+                  <span>{line || " "}</span>
+                </span>
+              );
+            })}
+          </code>
+        </pre>
+      )}
     </figure>
   );
 }
@@ -188,43 +214,117 @@ export function MessageActions({ onCopy, onRegenerate, rating = null, onRate, sp
   );
 }
 
+export interface StreamCitation {
+  id?: string;
+  title: string;
+  href?: string;
+}
+
+export interface StreamControlsProps {
+  status: "streaming" | "paused" | "done" | "stopped" | "failed";
+  onPause?: () => void;
+  onResume?: () => void;
+  onStop?: () => void;
+  onRetry?: () => void;
+  onContinue?: () => void;
+  onRegenerate?: () => void;
+  className?: string;
+}
+
+/** Stream lifecycle buttons for streaming, paused, completed or failed turns. */
+export function StreamControls({
+  status, onPause, onResume, onStop, onRetry, onContinue, onRegenerate, className,
+}: StreamControlsProps) {
+  return (
+    <div className={cx("cf-fold-actions", className)} role="group" aria-label="Run controls">
+      {status === "streaming" && onPause && <Button size="sm" variant="secondary" onClick={onPause}>Pause</Button>}
+      {status === "paused" && onResume && <Button size="sm" variant="primary" onClick={onResume}>Resume</Button>}
+      {(status === "streaming" || status === "paused") && onStop && <Button size="sm" variant="ghost" onClick={onStop}>Stop</Button>}
+      {(status === "stopped" || status === "failed") && onRetry && <Button size="sm" variant="primary" onClick={onRetry}>Retry</Button>}
+      {(status === "stopped" || status === "paused") && onContinue && <Button size="sm" variant="secondary" onClick={onContinue}>Continue</Button>}
+      {status === "done" && onRegenerate && <Button size="sm" variant="ghost" onClick={onRegenerate}>Regenerate</Button>}
+    </div>
+  );
+}
+
 export interface ResponseStreamProps {
   text: string;
-  status: "streaming" | "paused" | "done" | "stopped" | "failed";
+  status?: "streaming" | "paused" | "done" | "stopped" | "failed";
+  streaming?: boolean;
+  speed?: number | string;
+  error?: ReactNode;
+  steer?: string;
+  steers?: string[];
+  bends?: string[];
+  agent?: string;
+  citations?: StreamCitation[];
   queuedNotes?: string[];
   onPause?: () => void;
   onResume?: () => void;
   onStop?: () => void;
   onRetry?: () => void;
+  onCopy?: (text: string) => void;
+  onRegenerate?: () => void;
+  onContinue?: () => void;
   onQueue?: (note: string) => void;
+  onSteer?: (note: string) => void;
   className?: string;
 }
 
-/** Streaming answer lifecycle with pause, resume, stop, retry and queued follow-up guidance. */
+/** Streaming answer lifecycle with pause, resume, stop, retry, steering and queued follow-up guidance. */
 export function ResponseStream({
-  text, status, queuedNotes = [], onPause, onResume, onStop, onRetry, onQueue, className,
+  text, status: statusProp, streaming, speed, error, steer, steers = [], bends = [], agent, citations = [],
+  queuedNotes = [], onPause, onResume, onStop, onRetry, onCopy, onRegenerate, onContinue, onQueue, onSteer, className,
 }: ResponseStreamProps) {
   const [draft, setDraft] = useState("");
+  const [copied, setCopied] = useState(false);
   const id = useId();
+  const status = statusProp ?? (error ? "failed" : streaming ? "streaming" : "done");
   const badgeTone = status === "failed" ? "danger" : status === "done" ? "success" : status === "paused" ? "warning" : "accent";
   const label = { streaming: "Streaming", paused: "Paused", done: "Complete", stopped: "Stopped", failed: "Failed" }[status];
+  const allNotes = [...queuedNotes, ...(steer ? [steer] : []), ...steers, ...bends];
+  const steerHandler = onQueue ?? onSteer;
+  const speedText = typeof speed === "number" ? `${speed} tok/s` : speed;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!draft.trim() || !onQueue) return;
-    onQueue(draft.trim());
+    if (!draft.trim() || !steerHandler) return;
+    steerHandler(draft.trim());
     setDraft("");
   };
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={`${id}-status`}>
       <header className="cf-card-head">
-        <span id={`${id}-status`} role="status"><Badge tone={badgeTone}>{label}</Badge></span>
+        <div className="cf-int-head">
+          <span id={`${id}-status`} role="status"><Badge tone={badgeTone}>{label}</Badge></span>
+          {agent && <span className="cf-muted">{agent}</span>}
+          {speedText && <span className="cf-time">{speedText}</span>}
+        </div>
         <div className="cf-fold-actions">
-          {status === "streaming" && onPause && <Button size="sm" variant="secondary" onClick={onPause}>Pause</Button>}
-          {status === "paused" && onResume && <Button size="sm" variant="primary" onClick={onResume}>Resume</Button>}
-          {(status === "streaming" || status === "paused") && onStop && <Button size="sm" variant="ghost" onClick={onStop}>Stop</Button>}
-          {(status === "stopped" || status === "failed") && onRetry && <Button size="sm" variant="primary" onClick={onRetry}>Retry</Button>}
+          {onCopy && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void navigator.clipboard?.writeText(text);
+                onCopy(text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+            >
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          )}
+          <StreamControls
+            status={status}
+            onPause={onPause}
+            onResume={onResume}
+            onStop={onStop}
+            onRetry={onRetry}
+            onContinue={onContinue}
+            onRegenerate={onRegenerate}
+          />
         </div>
       </header>
       <div className="cf-card-body cf-decision">
@@ -232,12 +332,23 @@ export function ResponseStream({
           {text}
           {status === "streaming" && <span className="cf-caret" aria-hidden="true" />}
         </p>
-        {queuedNotes.length > 0 && (
+        {error && <p className="cf-error" role="alert">{error}</p>}
+        {citations.length > 0 && (
+          <div className="cf-thinking-sources" aria-label="Citations">
+            <span className="cf-muted">Sources:</span>
+            {citations.map((c, idx) => (
+              c.href
+                ? <a key={c.id ?? idx} className="cf-link cf-time" href={c.href}>{c.title}</a>
+                : <Badge key={c.id ?? idx}>{c.title}</Badge>
+            ))}
+          </div>
+        )}
+        {allNotes.length > 0 && (
           <ul className="cf-queue-notes" aria-label="Queued guidance">
-            {queuedNotes.map((note, idx) => <li key={idx}><Badge>Queued</Badge><span>{note}</span></li>)}
+            {allNotes.map((note, idx) => <li key={idx}><Badge>Queued</Badge><span>{note}</span></li>)}
           </ul>
         )}
-        {onQueue && (status === "streaming" || status === "paused") && (
+        {steerHandler && (status === "streaming" || status === "paused") && (
           <form className="cf-time-row" onSubmit={submit}>
             <div className="cf-input">
               <input type="text" aria-label="Queue follow-up guidance" placeholder="Queue guidance for the next step…" value={draft} onChange={(e) => setDraft(e.target.value)} />

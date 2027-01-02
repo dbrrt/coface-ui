@@ -17,29 +17,43 @@ export interface ContextPart {
 
 export interface ContextUsageProps {
   title?: string;
-  parts: ContextPart[];
+  parts?: ContextPart[];
+  /** Alias for `parts`. */
+  breakdown?: ContextPart[];
   /** How many tokens fit. */
   limit: number;
+  /** Share (0–1) at which warning tone activates, default 0.8. */
+  warningAt?: number;
   onRemove?: (part: ContextPart) => void;
+  onCompact?: () => void;
+  onClear?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** What fills an agent's context, largest first, and what can be taken out. */
-export function ContextUsage({ title = "Context", parts, limit, onRemove, headingLevel = 3, className }: ContextUsageProps) {
+/** What fills an agent's context, largest first, and what can be taken out or compacted. */
+export function ContextUsage({
+  title = "Context", parts: partsProp, breakdown, limit, warningAt = 0.8,
+  onRemove, onCompact, onClear, headingLevel = 3, className,
+}: ContextUsageProps) {
+  const parts = partsProp ?? breakdown ?? [];
   const root = useRef<HTMLElement>(null);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const total = parts.reduce((sum, part) => sum + part.tokens, 0);
   const share = limit > 0 ? total / limit : 0;
-  const tone: Tone = share >= 1 ? "danger" : share >= 0.8 ? "warning" : "neutral";
+  const tone: Tone = share >= 1 ? "danger" : share >= warningAt ? "warning" : "neutral";
   const sorted = [...parts].sort((a, b) => b.tokens - a.tokens);
   const shade = (index: number) => ({ "--cf-shade": `${Math.max(20, 100 - index * 18)}%` }) as CSSProperties;
   return (
     <section ref={root} tabIndex={-1} className={cx("cf-card cf-context", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <Badge tone={tone}>{Math.round(share * 100)}% used</Badge>
+        <div className="cf-fold-actions">
+          <Badge tone={tone}>{Math.round(share * 100)}% used</Badge>
+          {onCompact && total > 0 && <Button size="sm" variant="secondary" onClick={onCompact}>Compact</Button>}
+          {onClear && total > 0 && <Button size="sm" variant="ghost" onClick={onClear}>Clear</Button>}
+        </div>
       </header>
       <div className="cf-card-body">
         <div className="cf-context-bar" aria-hidden="true">
@@ -74,81 +88,190 @@ export interface Memory {
   text: string;
   /** Where it was learned: "From a chat on 3 December". */
   source?: string;
+  category?: string;
+  pinned?: boolean;
 }
 
 export interface MemoryPanelProps {
   title?: string;
   memories: Memory[];
-  onChange: (memories: Memory[]) => void;
+  onChange?: (memories: Memory[]) => void;
+  searchable?: boolean;
+  categories?: string[];
+  onPin?: (id: string, pinned: boolean) => void;
+  onEdit?: (id: string, text: string) => void;
+  onAdd?: (text: string, category?: string) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** What an assistant remembers, to correct or forget. The last one forgotten can be brought back. */
-export function MemoryPanel({ title = "Memory", memories, onChange, headingLevel = 3, className }: MemoryPanelProps) {
+/** What an assistant remembers, to correct, pin, add or forget. The last one forgotten can be brought back. */
+export function MemoryPanel({
+  title = "Memory", memories, onChange, searchable = false, categories = [],
+  onPin, onEdit, onAdd, headingLevel = 3, className,
+}: MemoryPanelProps) {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [forgotten, setForgotten] = useState<{ memory: Memory; index: number } | null>(null);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [newText, setNewText] = useState("");
   const root = useRef<HTMLElement>(null);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+
+  const derivedCategories = categories.length > 0
+    ? categories
+    : Array.from(new Set(memories.map((m) => m.category).filter((c): c is string => Boolean(c))));
+
+  const filtered = memories.filter((m) => {
+    if (category !== "all" && m.category !== category) return false;
+    if (searchable && query.trim()) {
+      const q = query.trim().toLowerCase();
+      return m.text.toLowerCase().includes(q) || Boolean(m.source?.toLowerCase().includes(q));
+    }
+    return true;
+  });
+
+  const sorted = [...filtered].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
   const save = () => {
     if (!editing?.text.trim()) return;
     root.current?.focus();
-    onChange(memories.map((memory) => (memory.id === editing.id ? { ...memory, text: editing.text.trim() } : memory)));
+    const trimmed = editing.text.trim();
+    onEdit?.(editing.id, trimmed);
+    onChange?.(memories.map((memory) => (memory.id === editing.id ? { ...memory, text: trimmed } : memory)));
     setEditing(null);
   };
   const cancel = () => {
     root.current?.focus();
     setEditing(null);
   };
+  const addMemory = () => {
+    const trimmed = newText.trim();
+    if (!trimmed) return;
+    const cat = category !== "all" ? category : undefined;
+    onAdd?.(trimmed, cat);
+    onChange?.([...memories, { id: `mem-${Date.now().toString(36)}`, text: trimmed, category: cat }]);
+    setNewText("");
+  };
   return (
     <section ref={root} tabIndex={-1} className={cx("cf-card cf-memory", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-muted">{memories.length} saved</span>
+        <div className="cf-fold-actions">
+          {searchable && (
+            <div className="cf-input cf-table-search">
+              <input
+                type="search"
+                aria-label={`Search ${title}`}
+                placeholder="Search memories…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
+          <span className="cf-muted">{memories.length} saved</span>
+        </div>
       </header>
-      {memories.length === 0 && <div className="cf-card-body"><EmptyState title="Nothing remembered" /></div>}
-      {memories.length > 0 && (
+      {derivedCategories.length > 0 && (
+        <div className="cf-card-head">
+          <SegmentedControl
+            aria-label="Memory category"
+            value={category}
+            onChange={setCategory}
+            options={[{ value: "all", label: "All" }, ...derivedCategories.map((c) => ({ value: c, label: c }))]}
+          />
+        </div>
+      )}
+      {sorted.length === 0 && <div className="cf-card-body"><EmptyState title="Nothing remembered" /></div>}
+      {sorted.length > 0 && (
         <ul className="cf-rows">
-          {memories.map((memory, index) => (
-            <li key={memory.id}>
-              {editing?.id === memory.id ? (
-                <>
-                  <textarea
-                    autoFocus className="cf-textarea" aria-label="Memory" value={editing.text}
-                    onChange={(event) => setEditing({ id: memory.id, text: event.target.value })}
-                    onKeyDown={(event) => event.key === "Escape" && cancel()}
-                  />
-                  <div className="cf-fold-actions">
-                    <Button size="sm" variant="primary" disabled={!editing.text.trim()} onClick={save}>Save</Button>
-                    <Button size="sm" onClick={cancel}>Cancel</Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="cf-fold-text">
-                    <span id={`${titleId}-${memory.id}`}>{memory.text}</span>
-                    {memory.source && <span className="cf-muted">{memory.source}</span>}
-                  </div>
-                  <Button size="sm" variant="ghost" aria-describedby={`${titleId}-${memory.id}`} onClick={() => setEditing({ id: memory.id, text: memory.text })}>Edit</Button>
-                  <Button
-                    size="sm" variant="ghost" aria-describedby={`${titleId}-${memory.id}`}
-                    onClick={() => {
-                      root.current?.focus();
-                      setForgotten({ memory, index });
-                      onChange(memories.filter((other) => other.id !== memory.id));
-                    }}
-                  >
-                    Forget
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
+          {sorted.map((memory) => {
+            const origIndex = memories.findIndex((m) => m.id === memory.id);
+            return (
+              <li key={memory.id}>
+                {editing?.id === memory.id ? (
+                  <>
+                    <textarea
+                      autoFocus className="cf-textarea" aria-label="Memory" value={editing.text}
+                      onChange={(event) => setEditing({ id: memory.id, text: event.target.value })}
+                      onKeyDown={(event) => event.key === "Escape" && cancel()}
+                    />
+                    <div className="cf-fold-actions">
+                      <Button size="sm" variant="primary" disabled={!editing.text.trim()} onClick={save}>Save</Button>
+                      <Button size="sm" onClick={cancel}>Cancel</Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="cf-fold-text">
+                      <span id={`${titleId}-${memory.id}`}>{memory.text}</span>
+                      {(memory.pinned || memory.category) && (
+                        <div className="cf-fold-actions">
+                          {memory.pinned && <Badge tone="accent">Pinned</Badge>}
+                          {memory.category && <Badge>{memory.category}</Badge>}
+                        </div>
+                      )}
+                      {memory.source && <span className="cf-muted">{memory.source}</span>}
+                    </div>
+                    {(onPin || onChange) && (onPin !== undefined || memory.pinned !== undefined) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-pressed={Boolean(memory.pinned)}
+                        onClick={() => {
+                          const next = !memory.pinned;
+                          onPin?.(memory.id, next);
+                          onChange?.(memories.map((m) => (m.id === memory.id ? { ...m, pinned: next } : m)));
+                        }}
+                      >
+                        {memory.pinned ? "Unpin" : "Pin"}
+                      </Button>
+                    )}
+                    {(onChange || onEdit) && (
+                      <Button size="sm" variant="ghost" aria-describedby={`${titleId}-${memory.id}`} onClick={() => setEditing({ id: memory.id, text: memory.text })}>Edit</Button>
+                    )}
+                    {onChange && (
+                      <Button
+                        size="sm" variant="ghost" aria-describedby={`${titleId}-${memory.id}`}
+                        onClick={() => {
+                          root.current?.focus();
+                          setForgotten({ memory, index: origIndex >= 0 ? origIndex : 0 });
+                          onChange(memories.filter((other) => other.id !== memory.id));
+                        }}
+                      >
+                        Forget
+                      </Button>
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {onAdd && (
+        <form
+          className="cf-card-foot cf-time-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addMemory();
+          }}
+        >
+          <div className="cf-input" style={{ flex: 1 }}>
+            <input
+              type="text"
+              aria-label="Add memory"
+              placeholder="Remember something new…"
+              value={newText}
+              onChange={(e) => setNewText(e.target.value)}
+            />
+          </div>
+          <Button size="sm" variant="primary" type="submit" disabled={!newText.trim()}>Add</Button>
+        </form>
+      )}
       <div role="status">
-        {forgotten && (
+        {forgotten && onChange && (
           <div className="cf-memory-undo">
             <span>Forgotten: {forgotten.memory.text}</span>
             <Button

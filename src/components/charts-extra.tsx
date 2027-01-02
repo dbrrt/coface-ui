@@ -2,13 +2,27 @@
 import { useId, useState, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { formatDate, monthWeeks, today, type IsoDate } from "../lib/dates.js";
+import { useControlled } from "../lib/hooks.js";
 import { formatDuration, statusTone, type RunStatus, type Tone } from "../lib/run.js";
 import { niceMax } from "../lib/series.js";
 import { Button } from "./actions.js";
 import { SegmentedControl } from "./navigation.js";
-import { Badge } from "./status.js";
+import { Badge, Spinner } from "./status.js";
 
 const chartTones: Tone[] = ["accent", "warning", "success", "neutral"];
+
+export type PeriodOption = string | { id: string; label: string };
+
+function normalizePeriods(periods?: PeriodOption[]): { value: string; label: string }[] {
+  if (!periods) return [];
+  return periods.map((p) => (typeof p === "string" ? { value: p, label: p } : { value: p.id, label: p.label }));
+}
+
+export interface KpiThreshold {
+  value: number;
+  label?: string;
+  tone?: Tone;
+}
 
 export interface KpiChartProps {
   title: string;
@@ -16,30 +30,56 @@ export interface KpiChartProps {
   delta?: { text: string; good?: boolean };
   labels: string[];
   series: { id: string; label: string; values: number[] }[];
+  target?: number;
+  periods?: PeriodOption[];
+  period?: string;
+  defaultPeriod?: string;
+  onPeriodChange?: (period: string) => void;
+  variant?: "line" | "area" | "bar";
+  thresholds?: KpiThreshold[];
+  loading?: boolean;
   format?: (n: number) => string;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Metric headline paired with a multi-series chart and an accessible table toggle. */
-export function KpiChart({ title, value, delta, labels, series, format = (n) => n.toLocaleString(), headingLevel = 3, className }: KpiChartProps) {
+export function KpiChart({
+  title, value, delta, labels, series, target, periods, period, defaultPeriod, onPeriodChange,
+  variant = "line", thresholds = [], loading = false, format = (n) => n.toLocaleString(), headingLevel = 3, className,
+}: KpiChartProps) {
   const [showTable, setShowTable] = useState(false);
+  const periodOptions = normalizePeriods(periods);
+  const [activePeriod, setActivePeriod] = useControlled(period, defaultPeriod ?? periodOptions[0]?.value ?? "", onPeriodChange);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const max = niceMax(Math.max(0, target ?? 0, ...thresholds.map((t) => t.value), ...series.flatMap((s) => s.values)));
   const deltaTone: Tone = delta?.good === undefined ? "neutral" : delta.good ? "success" : "danger";
+  const yAt = (v: number) => 50 - (Math.max(0, v) / max) * 46;
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card", className)} aria-labelledby={titleId} aria-busy={loading || undefined}>
       <header className="cf-card-head">
         <div>
           <Heading id={titleId} className="cf-muted">{title}</Heading>
           <div className="cf-int-head">
             <strong className="cf-stat-value">{value}</strong>
             {delta && <Badge tone={deltaTone}>{delta.text}</Badge>}
+            {target !== undefined && <span className="cf-time">Target {format(target)}</span>}
+            {loading && <Spinner size={14} label="Loading chart" />}
           </div>
         </div>
-        <Button size="sm" variant="ghost" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>Table</Button>
+        <div className="cf-fold-actions">
+          {periodOptions.length > 0 && (
+            <SegmentedControl
+              aria-label={`${title} period`}
+              value={activePeriod}
+              onChange={setActivePeriod}
+              options={periodOptions}
+            />
+          )}
+          <Button size="sm" variant="ghost" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}>Table</Button>
+        </div>
       </header>
       <div className="cf-card-body">
         {showTable ? (
@@ -60,11 +100,59 @@ export function KpiChart({ title, value, delta, labels, series, format = (n) => 
                 </li>
               ))}
             </ul>
-            <svg viewBox="0 0 100 50" preserveAspectRatio="none" className="cf-kpi-svg" role="img" aria-label={`${title}: ${value}`}>
-              {series.map((s, idx) => {
-                const pts = s.values.map((v, i) => `${s.values.length < 2 ? 50 : (i / (s.values.length - 1)) * 100},${50 - (Math.max(0, v) / max) * 46}`).join(" ");
-                return <polyline key={s.id} fill="none" strokeWidth="1.6" vectorEffect="non-scaling-stroke" data-tone={chartTones[idx % 4]} className="cf-kpi-line" points={pts} />;
-              })}
+            <svg viewBox="0 0 100 50" preserveAspectRatio="none" className="cf-kpi-svg" data-variant={variant} role="img" aria-label={`${title}: ${value}`}>
+              {target !== undefined && (
+                <line x1="0" x2="100" y1={yAt(target)} y2={yAt(target)} className="cf-forecast-limit" vectorEffect="non-scaling-stroke" />
+              )}
+              {thresholds.map((th, tIdx) => (
+                <line
+                  key={tIdx}
+                  x1="0"
+                  x2="100"
+                  y1={yAt(th.value)}
+                  y2={yAt(th.value)}
+                  data-tone={th.tone ?? "warning"}
+                  className="cf-kpi-threshold"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              {variant === "bar" ? (
+                series.map((s, idx) =>
+                  s.values.map((v, i) => {
+                    const slotW = 100 / Math.max(1, s.values.length);
+                    const barW = Math.max(1, (slotW * 0.72) / Math.max(1, series.length));
+                    const x = i * slotW + slotW * 0.14 + idx * barW;
+                    const y = yAt(v);
+                    return (
+                      <rect
+                        key={`${s.id}-${i}`}
+                        x={x}
+                        y={y}
+                        width={barW}
+                        height={Math.max(0.5, 50 - y)}
+                        data-tone={chartTones[idx % 4]}
+                        className="cf-kpi-bar"
+                      />
+                    );
+                  }))
+              ) : (
+                series.map((s, idx) => {
+                  const coords = s.values.map((v, i) => ({
+                    x: s.values.length < 2 ? 50 : (i / (s.values.length - 1)) * 100,
+                    y: yAt(v),
+                  }));
+                  const pts = coords.map((c) => `${c.x},${c.y}`).join(" ");
+                  const areaPath = variant === "area" && coords.length > 1
+                    ? `M${coords[0]!.x},50 L${coords.map((c) => `${c.x},${c.y}`).join(" L")} L${coords.at(-1)!.x},50 Z`
+                    : null;
+                  return (
+                    <g key={s.id}>
+                      {areaPath && <path d={areaPath} data-tone={chartTones[idx % 4]} className="cf-kpi-area" />}
+                      <polyline fill="none" strokeWidth="1.6" vectorEffect="non-scaling-stroke" data-tone={chartTones[idx % 4]} className="cf-kpi-line" points={pts} />
+                    </g>
+                  );
+                })
+              )}
             </svg>
             <div className="cf-trend-ends cf-time" aria-hidden="true"><span>{labels[0]}</span><span>{labels.at(-1)}</span></div>
           </>
@@ -89,7 +177,15 @@ export interface BreakdownDimension {
 
 export interface BreakdownChartProps {
   title: string;
-  dimensions: BreakdownDimension[];
+  dimensions?: BreakdownDimension[];
+  parts?: BreakdownPart[];
+  periods?: PeriodOption[];
+  period?: string;
+  defaultPeriod?: string;
+  onPeriodChange?: (period: string) => void;
+  totalLabel?: string;
+  footer?: ReactNode;
+  unit?: string;
   format?: (n: number) => string;
   compact?: boolean;
   headingLevel?: 2 | 3 | 4;
@@ -97,29 +193,47 @@ export interface BreakdownChartProps {
 }
 
 /** Stacked proportional bar with dimension switcher and ranked breakdown table. */
-export function BreakdownChart({ title, dimensions, format = (n) => n.toLocaleString(), compact = false, headingLevel = 3, className }: BreakdownChartProps) {
-  const [dimId, setDimId] = useState(dimensions[0]?.id ?? "");
+export function BreakdownChart({
+  title, dimensions, parts, periods, period, defaultPeriod, onPeriodChange,
+  totalLabel = "Total", footer, unit = "", format = (n) => n.toLocaleString(), compact = false, headingLevel = 3, className,
+}: BreakdownChartProps) {
+  const resolvedDims: BreakdownDimension[] = dimensions ?? (parts ? [{ id: "default", label: title, parts }] : []);
+  const [dimId, setDimId] = useState(resolvedDims[0]?.id ?? "");
+  const periodOptions = normalizePeriods(periods);
+  const [activePeriod, setActivePeriod] = useControlled(period, defaultPeriod ?? periodOptions[0]?.value ?? "", onPeriodChange);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const active = dimensions.find((d) => d.id === dimId) ?? dimensions[0];
+  const active = resolvedDims.find((d) => d.id === dimId) ?? resolvedDims[0];
   const sorted = [...(active?.parts ?? [])].sort((a, b) => b.value - a.value);
-  const total = sorted.reduce((sum, p) => sum + p.value, 0) || 1;
+  const rawTotal = sorted.reduce((sum, p) => sum + p.value, 0);
+  const total = rawTotal || 1;
+  const fmt = (n: number) => `${format(n)}${unit}`;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <div>
           <Heading id={titleId} className="cf-card-title">{title}</Heading>
-          <span className="cf-time">Total {format(sorted.reduce((sum, p) => sum + p.value, 0))}</span>
+          <span className="cf-time">{totalLabel} {fmt(rawTotal)}</span>
         </div>
-        {dimensions.length > 1 && (
-          <SegmentedControl
-            aria-label={`${title} grouping`}
-            value={active?.id ?? ""}
-            onChange={setDimId}
-            options={dimensions.map((d) => ({ value: d.id, label: d.label }))}
-          />
-        )}
+        <div className="cf-fold-actions">
+          {periodOptions.length > 0 && (
+            <SegmentedControl
+              aria-label={`${title} period`}
+              value={activePeriod}
+              onChange={setActivePeriod}
+              options={periodOptions}
+            />
+          )}
+          {resolvedDims.length > 1 && (
+            <SegmentedControl
+              aria-label={`${title} grouping`}
+              value={active?.id ?? ""}
+              onChange={setDimId}
+              options={resolvedDims.map((d) => ({ value: d.id, label: d.label }))}
+            />
+          )}
+        </div>
       </header>
       <div className="cf-card-body cf-decision">
         <div className="cf-context-bar" role="img" aria-label={sorted.map((p) => `${p.label} ${Math.round((p.value / total) * 100)}%`).join(", ")}>
@@ -133,11 +247,12 @@ export function BreakdownChart({ title, dimensions, format = (n) => n.toLocaleSt
               <span className="cf-swatch" style={{ "--cf-shade": `${Math.max(24, 100 - idx * 18)}%` } as React.CSSProperties} />
               <span>{part.label}</span>
               {!compact && part.note && <span className="cf-muted">{part.note}</span>}
-              <span className="cf-time">{format(part.value)} ({Math.round((part.value / total) * 100)}%)</span>
+              <span className="cf-time">{fmt(part.value)} ({Math.round((part.value / total) * 100)}%)</span>
             </li>
           ))}
         </ul>
       </div>
+      {footer && <footer className="cf-card-foot">{footer}</footer>}
     </section>
   );
 }
@@ -148,9 +263,21 @@ export interface UsageDayBar {
   live?: boolean;
 }
 
+export interface MeteringDataPoint {
+  label: string;
+  value?: number;
+  breakdown?: Record<string, number>;
+  live?: boolean;
+}
+
 export interface MeteringChartProps {
   title?: string;
-  days: UsageDayBar[];
+  days?: UsageDayBar[];
+  data?: MeteringDataPoint[];
+  totals?: { label: string; value: ReactNode }[];
+  period?: string;
+  live?: boolean;
+  badge?: ReactNode;
   unit?: string;
   format?: (n: number) => string;
   headingLevel?: 2 | 3 | 4;
@@ -158,27 +285,54 @@ export interface MeteringChartProps {
 }
 
 /** Daily stacked usage bars by model provider with a live current bar indicator. */
-export function MeteringChart({ title = "Daily usage", days, unit = "", format = (n) => n.toLocaleString(), headingLevel = 3, className }: MeteringChartProps) {
+export function MeteringChart({
+  title = "Daily usage", days, data, totals: summaryTotals, period, live = false, badge,
+  unit = "", format = (n) => n.toLocaleString(), headingLevel = 3, className,
+}: MeteringChartProps) {
   const [table, setTable] = useState(false);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const providers = Array.from(new Set(days.flatMap((d) => d.segments.map((s) => s.provider))));
-  const totals = days.map((d) => d.segments.reduce((s, x) => s + x.value, 0));
+  const resolvedDays: UsageDayBar[] = days ?? (data ?? []).map((d, idx, arr) => ({
+    label: d.label,
+    live: d.live ?? (live && idx === arr.length - 1),
+    segments: d.breakdown
+      ? Object.entries(d.breakdown).map(([provider, val]) => ({ provider, value: val }))
+      : [{ provider: "Usage", value: d.value ?? 0 }],
+  }));
+  const providers = Array.from(new Set(resolvedDays.flatMap((d) => d.segments.map((s) => s.provider))));
+  const totals = resolvedDays.map((d) => d.segments.reduce((s, x) => s + x.value, 0));
   const max = niceMax(Math.max(0, ...totals));
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        <div>
+          <div className="cf-int-head">
+            <Heading id={titleId} className="cf-card-title">{title}</Heading>
+            {live && <Badge tone="accent" dot="live">Live</Badge>}
+            {badge}
+          </div>
+          {period && <span className="cf-time">{period}</span>}
+        </div>
         <Button size="sm" variant="ghost" aria-pressed={table} onClick={() => setTable(!table)}>Table</Button>
       </header>
       <div className="cf-card-body">
+        {summaryTotals && summaryTotals.length > 0 && (
+          <ul className="cf-legend">
+            {summaryTotals.map((t) => (
+              <li key={t.label}>
+                <span className="cf-muted">{t.label}</span>
+                <strong>{t.value}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
         {table ? (
           <div className="cf-table-scroll" tabIndex={0} role="region" aria-label={`${title} table`}>
             <table className="cf-table">
               <thead><tr><th scope="col">Day</th>{providers.map((p) => <th key={p} scope="col" data-align="end">{p}</th>)}</tr></thead>
               <tbody>
-                {days.map((d) => (
+                {resolvedDays.map((d) => (
                   <tr key={d.label}>
                     <th scope="row">{d.label}{d.live ? " (live)" : ""}</th>
                     {providers.map((p) => <td key={p} data-align="end">{format(d.segments.find((s) => s.provider === p)?.value ?? 0)}{unit}</td>)}
@@ -197,8 +351,8 @@ export function MeteringChart({ title = "Daily usage", days, unit = "", format =
                 </li>
               ))}
             </ul>
-            <div className="cf-meter-bars" role="img" aria-label={`${title}, ${days.length} periods`}>
-              {days.map((d) => {
+            <div className="cf-meter-bars" role="img" aria-label={`${title}, ${resolvedDays.length} periods`}>
+              {resolvedDays.map((d) => {
                 const total = d.segments.reduce((s, x) => s + x.value, 0);
                 return (
                   <div key={d.label} className="cf-meter-col" data-live={d.live || undefined}>
@@ -303,22 +457,35 @@ export interface ExperimentCardProps {
   status: string;
   metrics: { id: string; label: string }[];
   variants: ExperimentVariant[];
+  confidence?: number | string;
+  sampleSize?: number;
+  winner?: string;
+  onPromote?: (variantId: string) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** A/B test summary card with metric switcher and winner highlight. */
-export function ExperimentCard({ title, status, metrics, variants, headingLevel = 3, className }: ExperimentCardProps) {
+export function ExperimentCard({
+  title, status, metrics, variants, confidence, sampleSize, winner, onPromote, headingLevel = 3, className,
+}: ExperimentCardProps) {
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? "");
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+  const confText = typeof confidence === "number"
+    ? `${confidence <= 1 ? Math.round(confidence * 100) : Math.round(confidence)}% confidence`
+    : confidence;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <div>
           <Heading id={titleId} className="cf-card-title">{title}</Heading>
-          <span className="cf-muted">{status}</span>
+          <span className="cf-muted">
+            {status}
+            {confText ? ` · ${confText}` : ""}
+            {sampleSize !== undefined ? ` · ${sampleSize.toLocaleString()} total samples` : ""}
+          </span>
         </div>
         {metrics.length > 1 && (
           <SegmentedControl aria-label="Metric" value={metricId} onChange={setMetricId} options={metrics.map((m) => ({ value: m.id, label: m.label }))} />
@@ -327,16 +494,20 @@ export function ExperimentCard({ title, status, metrics, variants, headingLevel 
       <ul className="cf-rows" aria-labelledby={titleId}>
         {variants.map((v) => {
           const m = v.metrics[metricId];
+          const isWinner = Boolean(v.winner || (winner && (winner === v.id || winner === v.name)));
           return (
             <li key={v.id} className="cf-exp-row">
               <div className="cf-int-head">
                 <strong>{v.name}</strong>
-                {v.winner && <Badge tone="success">Winner</Badge>}
+                {isWinner && <Badge tone="success">Winner</Badge>}
                 <span className="cf-time">{v.samples.toLocaleString()} runs</span>
+                {onPromote && isWinner && (
+                  <Button size="sm" variant="secondary" onClick={() => onPromote(v.id)}>Promote</Button>
+                )}
               </div>
               {m && (
                 <div className="cf-exp-metric">
-                  <div className="cf-bar"><span style={{ width: `${Math.min(100, Math.round(m.rate * 100))}%`, background: v.winner ? "var(--cf-success)" : "var(--cf-accent)" }} /></div>
+                  <div className="cf-bar"><span style={{ width: `${Math.min(100, Math.round(m.rate * 100))}%`, background: isWinner ? "var(--cf-success)" : "var(--cf-accent)" }} /></div>
                   <span className="cf-time">{m.value}{m.delta ? ` (${m.delta})` : ""}</span>
                 </div>
               )}
@@ -348,31 +519,75 @@ export function ExperimentCard({ title, status, metrics, variants, headingLevel 
   );
 }
 
+export type CalendarView = "day" | "week" | "month" | "year" | "agenda";
+
 export interface CalendarEventItem {
   id: string;
   date: IsoDate;
   title: string;
   time?: string;
   tone?: Tone;
+  people?: string[];
+  link?: string;
 }
 
 export interface EventCalendarProps {
   title?: string;
   events: CalendarEventItem[];
+  date?: IsoDate;
   defaultDate?: IsoDate;
+  onDateChange?: (date: IsoDate) => void;
+  view?: CalendarView;
+  defaultView?: CalendarView;
+  onViewChange?: (view: CalendarView) => void;
+  views?: CalendarView[];
   onSelectEvent?: (event: CalendarEventItem) => void;
+  onAddEvent?: (date: IsoDate) => void;
+  now?: IsoDate;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Month and agenda calendar showing scheduled agent runs and deadlines. */
-export function EventCalendar({ title = "Schedule", events, defaultDate = today(), onSelectEvent, headingLevel = 3, className }: EventCalendarProps) {
-  const [view, setView] = useState("month");
-  const [selected, setSelected] = useState<IsoDate>(defaultDate);
+const viewLabels: Record<CalendarView, string> = {
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  year: "Year",
+  agenda: "Agenda",
+};
+
+/** Multi-view calendar showing scheduled agent runs and deadlines. */
+export function EventCalendar({
+  title = "Schedule", events, date, defaultDate = today(), onDateChange,
+  view: viewProp, defaultView = "month", onViewChange, views,
+  onSelectEvent, onAddEvent, now, headingLevel = 3, className,
+}: EventCalendarProps) {
+  const [view, setView] = useControlled<CalendarView>(viewProp, defaultView, onViewChange);
+  const [selected, setSelected] = useControlled<IsoDate>(date, defaultDate, onDateChange);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const weeks = monthWeeks(selected);
+  const activeWeek = weeks.find((w) => w.includes(selected)) ?? weeks[0] ?? [];
   const dayEvents = events.filter((e) => e.date === selected);
+  const weekEvents = events.filter((e) => activeWeek.includes(e.date));
+  const yearPrefix = selected.slice(0, 4);
+  const yearEvents = events.filter((e) => e.date.startsWith(yearPrefix));
+  const availableViews: CalendarView[] = views ?? (viewProp || onViewChange ? ["day", "week", "month", "year", "agenda"] : ["month", "agenda"]);
+
+  const renderEventRow = (ev: CalendarEventItem, showDate = false) => (
+    <li key={ev.id} className="cf-change-row" data-tone={ev.tone ?? "accent"}>
+      <span className="cf-dot" aria-hidden="true" />
+      <span>{ev.title}</span>
+      {ev.people && ev.people.length > 0 && <span className="cf-muted">{ev.people.join(", ")}</span>}
+      {showDate ? (
+        <span className="cf-time">{formatDate(ev.date)}{ev.time ? ` · ${ev.time}` : ""}</span>
+      ) : (
+        ev.time && <span className="cf-time">{ev.time}</span>
+      )}
+      {ev.link && <a className="cf-link cf-time" href={ev.link}>Join</a>}
+      {onSelectEvent && <Button size="sm" variant="ghost" onClick={() => onSelectEvent(ev)}>Open</Button>}
+    </li>
+  );
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
@@ -381,20 +596,29 @@ export function EventCalendar({ title = "Schedule", events, defaultDate = today(
           <Heading id={titleId} className="cf-card-title">{title}</Heading>
           <span className="cf-muted">{formatDate(selected, { month: "long", year: "numeric" })}</span>
         </div>
-        <SegmentedControl aria-label="Calendar view" value={view} onChange={setView} options={[{ value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }]} />
+        <div className="cf-fold-actions">
+          {onAddEvent && <Button size="sm" variant="secondary" onClick={() => onAddEvent(selected)}>Add event</Button>}
+          <SegmentedControl
+            aria-label="Calendar view"
+            value={view}
+            onChange={(v) => setView(v as CalendarView)}
+            options={availableViews.map((v) => ({ value: v, label: viewLabels[v] }))}
+          />
+        </div>
       </header>
       <div className="cf-card-body cf-decision">
-        {view === "month" ? (
+        {view === "month" || view === "week" ? (
           <>
             <table className="cf-month cf-cal-grid" role="grid" aria-label={formatDate(selected, { month: "long", year: "numeric" })}>
               <thead><tr>{weeks[0]!.map((d) => <th key={d} scope="col">{formatDate(d, { weekday: "narrow" })}</th>)}</tr></thead>
               <tbody>
-                {weeks.map((week) => (
+                {(view === "week" ? [activeWeek] : weeks).map((week) => (
                   <tr key={week[0]}>
                     {week.map((d) => {
                       const count = events.filter((e) => e.date === d).length;
+                      const isNow = now !== undefined && d === now;
                       return (
-                        <td key={d} role="gridcell" aria-selected={d === selected} data-edge={d === selected || undefined}>
+                        <td key={d} role="gridcell" aria-selected={d === selected} data-edge={d === selected || undefined} data-today={isNow || undefined}>
                           <button type="button" data-outside={d.slice(0, 7) !== selected.slice(0, 7) || undefined} onClick={() => setSelected(d)}>
                             {Number(d.slice(8))}
                             {count > 0 && <span className="cf-cal-dot" aria-label={`${count} events`} />}
@@ -406,32 +630,33 @@ export function EventCalendar({ title = "Schedule", events, defaultDate = today(
                 ))}
               </tbody>
             </table>
-            <ul className="cf-rows" aria-label={`Events on ${formatDate(selected)}`}>
-              {dayEvents.length === 0 ? <li className="cf-muted">Nothing scheduled for {formatDate(selected)}.</li> : dayEvents.map((ev) => (
-                <li key={ev.id} className="cf-change-row" data-tone={ev.tone ?? "accent"}>
-                  <span className="cf-dot" aria-hidden="true" />
-                  <span>{ev.title}</span>
-                  {ev.time && <span className="cf-time">{ev.time}</span>}
-                  {onSelectEvent && <Button size="sm" variant="ghost" onClick={() => onSelectEvent(ev)}>Open</Button>}
-                </li>
-              ))}
+            <ul className="cf-rows" aria-label={view === "week" ? "Events this week" : `Events on ${formatDate(selected)}`}>
+              {(view === "week" ? weekEvents : dayEvents).length === 0
+                ? <li className="cf-muted">Nothing scheduled for {formatDate(selected)}.</li>
+                : (view === "week" ? weekEvents : dayEvents).map((ev) => renderEventRow(ev, view === "week"))}
             </ul>
           </>
+        ) : view === "day" ? (
+          <ul className="cf-rows" aria-label={`Events on ${formatDate(selected)}`}>
+            {dayEvents.length === 0 ? <li className="cf-muted">Nothing scheduled for {formatDate(selected)}.</li> : dayEvents.map((ev) => renderEventRow(ev, false))}
+          </ul>
+        ) : view === "year" ? (
+          <ul className="cf-rows" aria-label={`Events in ${yearPrefix}`}>
+            {yearEvents.length === 0 ? <li className="cf-muted">Nothing scheduled in {yearPrefix}.</li> : yearEvents.map((ev) => renderEventRow(ev, true))}
+          </ul>
         ) : (
           <ul className="cf-rows">
-            {events.map((ev) => (
-              <li key={ev.id} className="cf-change-row" data-tone={ev.tone ?? "accent"}>
-                <span className="cf-dot" aria-hidden="true" />
-                <span>{ev.title}</span>
-                <span className="cf-time">{formatDate(ev.date)}{ev.time ? ` · ${ev.time}` : ""}</span>
-              </li>
-            ))}
+            {events.map((ev) => renderEventRow(ev, true))}
           </ul>
         )}
       </div>
     </section>
   );
 }
+
+/** Alias for `EventCalendar`. */
+export const Calendar = EventCalendar;
+export type CalendarProps = EventCalendarProps;
 
 export interface LocalModelSpec {
   id: string;
@@ -445,24 +670,49 @@ export interface ModelFitProps {
   title?: string;
   availableGb: number;
   models: LocalModelSpec[];
+  machine?: string;
+  quants?: string[];
+  quant?: string;
+  defaultQuant?: string;
+  onQuantChange?: (quant: string) => void;
   onPull?: (model: LocalModelSpec) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Local model memory fit comparison and layered download progress. */
-export function ModelFit({ title = "Local models", availableGb, models, onPull, headingLevel = 3, className }: ModelFitProps) {
+export function ModelFit({
+  title = "Local models", availableGb, models, machine, quants, quant, defaultQuant, onQuantChange,
+  onPull, headingLevel = 3, className,
+}: ModelFitProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+  const [activeQuant, setActiveQuant] = useControlled(quant, defaultQuant ?? quants?.[0] ?? "", onQuantChange);
+  const shownModels = quants && activeQuant
+    ? models.filter((m) => !m.quantization || m.quantization === activeQuant)
+    : models;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">{availableGb} GB free</span>
+        <div>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          {machine && <span className="cf-muted">{machine}</span>}
+        </div>
+        <div className="cf-fold-actions">
+          {quants && quants.length > 0 && (
+            <SegmentedControl
+              aria-label="Quantization"
+              value={activeQuant}
+              onChange={setActiveQuant}
+              options={quants.map((q) => ({ value: q, label: q }))}
+            />
+          )}
+          <span className="cf-time">{availableGb} GB free</span>
+        </div>
       </header>
       <ul className="cf-rows" aria-labelledby={titleId}>
-        {models.map((m) => {
+        {shownModels.map((m) => {
           const fit = m.memoryGb <= availableGb * 0.8 ? { label: "Fits easily", tone: "success" as const }
             : m.memoryGb <= availableGb ? { label: "Tight fit", tone: "warning" as const }
             : { label: "Too large", tone: "danger" as const };

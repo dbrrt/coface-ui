@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
 import { editFlow, type FlowStep } from "../lib/flow.js";
+import { useControlled } from "../lib/hooks.js";
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CloseIcon, PlusIcon } from "../lib/icons.js";
 import { formatDuration } from "../lib/run.js";
 import { Button, IconButton } from "./actions.js";
@@ -14,17 +15,59 @@ export interface FlowEditorProps {
   steps: FlowStep[];
   /** Leave out to show the flow without editing. */
   onChange?: (steps: FlowStep[]) => void;
+  readOnly?: boolean;
+  zoom?: number;
+  defaultZoom?: number;
+  onZoomChange?: (zoom: number) => void;
+  fitView?: boolean;
+  minimap?: boolean;
+  onConnect?: (fromId: string, toId: string) => void;
+  onDeleteNode?: (id: string) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
+function flattenFlowSteps(steps: FlowStep[], depth = 0): { id: string; title: string; kind: "action" | "condition"; depth: number }[] {
+  const out: { id: string; title: string; kind: "action" | "condition"; depth: number }[] = [];
+  for (const s of steps) {
+    const kind = s.kind === "condition" ? "condition" : "action";
+    out.push({ id: s.id, title: s.title || (kind === "condition" ? "Condition" : "Step"), kind, depth });
+    if (kind === "condition") {
+      out.push(...flattenFlowSteps(s.yes ?? [], depth + 1));
+      out.push(...flattenFlowSteps(s.no ?? [], depth + 1));
+    }
+  }
+  return out;
+}
+
 /** An automation as steps and conditions. It is edited as a nested list, so the keyboard reaches all of it. */
-export function FlowEditor({ title = "Automation", trigger, steps, onChange, headingLevel = 3, className }: FlowEditorProps) {
+export function FlowEditor({
+  title = "Automation",
+  trigger,
+  steps,
+  onChange,
+  readOnly = false,
+  zoom: controlledZoom,
+  defaultZoom = 1,
+  onZoomChange,
+  fitView = false,
+  minimap = false,
+  onConnect,
+  onDeleteNode,
+  headingLevel = 3,
+  className,
+}: FlowEditorProps) {
   const [message, setMessage] = useState("");
+  const [connectSource, setConnectSource] = useState<string | null>(null);
+  const [zoom, setZoom] = useControlled<number>(controlledZoom, fitView ? 1 : defaultZoom, onZoomChange);
   const root = useRef<HTMLElement>(null);
   const pending = useRef<string | null>(null);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+  const editable = Boolean(onChange) && !readOnly;
+  const canDelete = (Boolean(onChange) || Boolean(onDeleteNode)) && !readOnly;
+  const showZoom = controlledZoom !== undefined || onZoomChange !== undefined || fitView;
+
   useEffect(() => {
     if (!pending.current) return;
     const input = [...(root.current?.querySelectorAll("input") ?? [])].find((node) => node.dataset.step === pending.current);
@@ -44,6 +87,7 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
   const remove = (step: FlowStep) => {
     root.current?.focus();
     setMessage(`${step.title || "Step"} removed`);
+    onDeleteNode?.(step.id);
     onChange?.(editFlow(steps, step.id, (list) => list.filter((other) => other.id !== step.id)));
   };
   const newStep = (kind: "action" | "condition"): FlowStep => {
@@ -51,6 +95,19 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
     pending.current = id;
     return kind === "condition" ? { id, title: "", kind, yes: [], no: [] } : { id, title: "", kind };
   };
+  const handleConnectClick = (stepId: string) => {
+    if (!onConnect || readOnly) return;
+    if (!connectSource) {
+      setConnectSource(stepId);
+    } else if (connectSource === stepId) {
+      setConnectSource(null);
+    } else {
+      onConnect(connectSource, stepId);
+      setConnectSource(null);
+    }
+  };
+
+  const flatNodes = useMemo(() => (minimap ? flattenFlowSteps(steps) : []), [minimap, steps]);
 
   const branch = (list: FlowStep[], place: string, change: (list: FlowStep[]) => void) => (
     <>
@@ -69,7 +126,7 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
               <li key={step.id}>
                 <div className="cf-flow-step" data-kind={condition ? "condition" : "action"}>
                   <span className="cf-muted">{condition ? "If" : "Do"}</span>
-                  {onChange ? (
+                  {editable && onChange ? (
                     <>
                       <input
                         data-step={step.id} className="cf-plan-input" value={step.title} placeholder={condition ? "Describe the condition" : "Describe the step"}
@@ -77,12 +134,45 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
                         onChange={(event) => onChange(editFlow(steps, step.id, (all) => all.map((other) => (other.id === step.id ? { ...other, title: event.target.value } : other))))}
                       />
                       <span className="cf-plan-tools">
+                        {onConnect && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-pressed={connectSource === step.id}
+                            aria-label={connectSource && connectSource !== step.id ? `Connect to ${name}` : `Connect from ${name}`}
+                            onClick={() => handleConnectClick(step.id)}
+                          >
+                            {connectSource && connectSource !== step.id ? "Link here" : "Connect"}
+                          </Button>
+                        )}
                         <IconButton size="sm" tooltip={false} label={`Move ${name} up`} icon={<ArrowUpIcon />} disabled={index === 0} onClick={() => move(step, -1)} />
                         <IconButton size="sm" tooltip={false} label={`Move ${name} down`} icon={<ArrowDownIcon />} disabled={index === list.length - 1} onClick={() => move(step, 1)} />
                         <IconButton size="sm" tooltip={false} label={`Remove ${name}`} icon={<CloseIcon />} onClick={() => remove(step)} />
                       </span>
                     </>
-                  ) : <span>{step.title}</span>}
+                  ) : (
+                    <>
+                      <span>{step.title}</span>
+                      {(canDelete || (onConnect && !readOnly)) && (
+                        <span className="cf-plan-tools">
+                          {onConnect && !readOnly && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-pressed={connectSource === step.id}
+                              aria-label={connectSource && connectSource !== step.id ? `Connect to ${name}` : `Connect from ${name}`}
+                              onClick={() => handleConnectClick(step.id)}
+                            >
+                              {connectSource && connectSource !== step.id ? "Link here" : "Connect"}
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <IconButton size="sm" tooltip={false} label={`Remove ${name}`} icon={<CloseIcon />} onClick={() => remove(step)} />
+                          )}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
                 {condition && <div className="cf-flow-branches">{inner("yes", "Yes")}{inner("no", "No")}</div>}
               </li>
@@ -90,7 +180,7 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
           })}
         </ol>
       )}
-      {onChange ? (
+      {editable ? (
         <div role="group" aria-label={`Add ${place}`} className="cf-fold-actions">
           <Button size="sm" variant="ghost" icon={<PlusIcon />} onClick={() => change([...list, newStep("action")])}>Step</Button>
           <Button size="sm" variant="ghost" icon={<PlusIcon />} onClick={() => change([...list, newStep("condition")])}>Condition</Button>
@@ -99,12 +189,40 @@ export function FlowEditor({ title = "Automation", trigger, steps, onChange, hea
     </>
   );
 
+  const changeZoom = (next: number) => {
+    const clamped = Math.round(Math.min(2, Math.max(0.5, next)) * 100) / 100;
+    setZoom(clamped);
+  };
+
   return (
-    <section ref={root} tabIndex={-1} className={cx("cf-card cf-flow", className)} aria-labelledby={titleId}>
-      <header className="cf-card-head"><Heading id={titleId} className="cf-card-title">{title}</Heading></header>
-      <div className="cf-card-body">
-        <div className="cf-flow-step" data-kind="trigger"><span className="cf-muted">When</span><span>{trigger}</span></div>
-        {branch(steps, "in the flow", (next) => onChange?.(next))}
+    <section ref={root} tabIndex={-1} className={cx("cf-card cf-flow", className)} data-readonly={readOnly || undefined} aria-labelledby={titleId}>
+      <header className="cf-card-head">
+        <Heading id={titleId} className="cf-card-title">{title}</Heading>
+        {showZoom && (
+          <div className="cf-fold-actions" role="group" aria-label="Zoom controls">
+            <Button size="sm" variant="ghost" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => changeZoom(zoom - 0.25)}>−</Button>
+            <span className="cf-time">{Math.round(zoom * 100)}%</span>
+            <Button size="sm" variant="ghost" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => changeZoom(zoom + 0.25)}>+</Button>
+            {fitView && <Button size="sm" variant="ghost" onClick={() => changeZoom(1)}>Fit view</Button>}
+          </div>
+        )}
+      </header>
+      <div className="cf-card-body cf-flow-stage" style={zoom !== 1 ? { zoom } as CSSProperties : undefined}>
+        <div className="cf-flow-main">
+          <div className="cf-flow-step" data-kind="trigger"><span className="cf-muted">When</span><span>{trigger}</span></div>
+          {branch(steps, "in the flow", (next) => onChange?.(next))}
+        </div>
+        {minimap && (
+          <div className="cf-flow-minimap" role="group" aria-label="Flow minimap">
+            <span className="cf-muted">Minimap ({flatNodes.length + 1})</span>
+            <ul>
+              <li data-kind="trigger">{trigger}</li>
+              {flatNodes.map((n) => (
+                <li key={n.id} data-kind={n.kind} style={{ paddingLeft: n.depth * 8 }}>{n.title}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <span role="status" className="cf-sr-only">{message}</span>
     </section>

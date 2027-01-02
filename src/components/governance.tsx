@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "../lib/cx.js";
+import { useControlled } from "../lib/hooks.js";
 import { CloseIcon } from "../lib/icons.js";
 import type { Tone } from "../lib/run.js";
-import { Button } from "./actions.js";
+import { Button, IconButton } from "./actions.js";
 import { NumberInput } from "./controls-extra.js";
-import { TextField } from "./fields.js";
+import { Select, TextField } from "./fields.js";
+import { SegmentedControl } from "./navigation.js";
+import { DatePicker } from "./pickers-extra.js";
 import { Avatar, Badge, EmptyState } from "./status.js";
 
 export interface QueueApprovalItem {
@@ -19,33 +22,75 @@ export interface QueueApprovalItem {
 export interface ApprovalQueueProps {
   title?: string;
   items: QueueApprovalItem[];
+  compact?: boolean;
+  filterRisk?: "low" | "medium" | "high" | "all";
+  undoMs?: number;
   onDecide?: (item: QueueApprovalItem, decision: "approved" | "rejected" | "skipped") => void;
+  onApproveAll?: (items: QueueApprovalItem[]) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Sequential gate of pending approvals or quick decisions resolved one at a time. */
-export function ApprovalQueue({ title = "Pending approvals", items, onDecide, headingLevel = 3, className }: ApprovalQueueProps) {
+export function ApprovalQueue({
+  title = "Pending approvals", items, compact = false, filterRisk = "all", undoMs = 0,
+  onDecide, onApproveAll, headingLevel = 3, className,
+}: ApprovalQueueProps) {
   const [resolved, setResolved] = useState<Record<string, "approved" | "rejected" | "skipped">>({});
+  const [lastDecision, setLastDecision] = useState<{ item: QueueApprovalItem; decision: "approved" | "rejected" | "skipped" } | null>(null);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const remaining = items.filter((item) => !resolved[item.id]);
+  const scoped = filterRisk === "all" ? items : items.filter((item) => (item.risk ?? "low") === filterRisk);
+  const remaining = scoped.filter((item) => !resolved[item.id]);
   const current = remaining[0];
-  const doneCount = items.length - remaining.length;
+  const doneCount = scoped.length - remaining.length;
+
+  useEffect(() => {
+    if (!lastDecision || !undoMs) return;
+    const t = setTimeout(() => setLastDecision(null), undoMs);
+    return () => clearTimeout(t);
+  }, [lastDecision, undoMs]);
 
   const act = (decision: "approved" | "rejected" | "skipped") => {
     if (!current) return;
     setResolved({ ...resolved, [current.id]: decision });
+    if (undoMs > 0) setLastDecision({ item: current, decision });
     onDecide?.(current, decision);
   };
 
+  const undo = () => {
+    if (!lastDecision) return;
+    const next = { ...resolved };
+    delete next[lastDecision.item.id];
+    setResolved(next);
+    setLastDecision(null);
+  };
+
+  const approveAll = () => {
+    const next = { ...resolved };
+    for (const item of remaining) next[item.id] = "approved";
+    setResolved(next);
+    onApproveAll?.(remaining);
+  };
+
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card", className)} data-compact={compact || undefined} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time" role="status">{doneCount} of {items.length} done</span>
+        <div className="cf-fold-actions">
+          <span className="cf-time" role="status">{doneCount} of {scoped.length} done</span>
+          {onApproveAll && remaining.length > 1 && (
+            <Button size="sm" variant="secondary" onClick={approveAll}>Approve all ({remaining.length})</Button>
+          )}
+        </div>
       </header>
       <div className="cf-card-body cf-decision">
+        {lastDecision && (
+          <div className="cf-int-head" role="status">
+            <span className="cf-muted">Marked {lastDecision.item.title} as {lastDecision.decision}</span>
+            <Button size="sm" variant="ghost" onClick={undo}>Undo</Button>
+          </div>
+        )}
         {current ? (
           <>
             <div className="cf-int-head">
@@ -53,7 +98,7 @@ export function ApprovalQueue({ title = "Pending approvals", items, onDecide, he
               {current.risk && <Badge tone={current.risk === "high" ? "danger" : current.risk === "medium" ? "warning" : "neutral"}>{current.risk} risk</Badge>}
             </div>
             <p className="cf-muted">Requested by {current.agent}</p>
-            <p style={{ margin: 0 }}>{current.summary}</p>
+            {!compact && <p style={{ margin: 0 }}>{current.summary}</p>}
             <footer className="cf-approval-foot">
               <Button size="sm" variant="ghost" onClick={() => act("skipped")}>Skip</Button>
               <Button size="sm" variant="danger" onClick={() => act("rejected")}>Reject</Button>
@@ -80,20 +125,37 @@ export interface ReviewItem {
 export interface ReviewCenterProps {
   title?: string;
   items: ReviewItem[];
+  tabs?: ("all" | "pending" | "approved" | "rejected" | "high" | "medium" | "low")[];
+  filter?: string;
+  defaultFilter?: string;
+  onFilterChange?: (filter: string) => void;
+  bulkActions?: boolean;
   onDecide?: (id: string, decision: "approved" | "rejected") => void;
+  onBatchDecide?: (ids: string[], decision: "approved" | "rejected") => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 const riskOrder = { high: 0, medium: 1, low: 2 };
 
-/** Risk-ranked review workspace supporting J/K/A/R keyboard triage. */
-export function ReviewCenter({ title = "Review center", items, onDecide, headingLevel = 3, className }: ReviewCenterProps) {
-  const sorted = [...items].sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk]);
+/** Risk-ranked review workspace supporting J/K/A/R keyboard triage, status tabs and batch actions. */
+export function ReviewCenter({
+  title = "Review center", items, tabs, filter: filterProp, defaultFilter = "all", onFilterChange,
+  bulkActions = false, onDecide, onBatchDecide, headingLevel = 3, className,
+}: ReviewCenterProps) {
+  const [activeTab, setActiveTab] = useControlled(filterProp, defaultFilter, onFilterChange);
+  const filtered = items.filter((item) => {
+    if (activeTab === "all") return true;
+    if (activeTab === "high" || activeTab === "medium" || activeTab === "low") return item.risk === activeTab;
+    return (item.status ?? "pending") === activeTab;
+  });
+  const sorted = [...filtered].sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk]);
   const [selectedId, setSelectedId] = useState(sorted[0]?.id ?? "");
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const active = sorted.find((i) => i.id === selectedId) ?? sorted[0];
+  const showBulk = bulkActions || Boolean(onBatchDecide);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
@@ -111,17 +173,58 @@ export function ReviewCenter({ title = "Review center", items, onDecide, heading
     }
   };
 
+  const batchAct = (decision: "approved" | "rejected") => {
+    const targets = checkedIds.length > 0 ? checkedIds : sorted.map((i) => i.id);
+    onBatchDecide?.(targets, decision);
+    setCheckedIds([]);
+  };
+
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId} onKeyDown={onKeyDown}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-muted">J / K to move · A approve · R reject</span>
+        <div>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          <span className="cf-muted">J / K to move · A approve · R reject</span>
+        </div>
+        <div className="cf-fold-actions">
+          {tabs && tabs.length > 0 && (
+            <SegmentedControl
+              aria-label="Filter reviews"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={tabs.map((t) => ({ value: t, label: t[0]!.toUpperCase() + t.slice(1) }))}
+            />
+          )}
+          {showBulk && sorted.length > 0 && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => batchAct("rejected")}>
+                Reject {checkedIds.length > 0 ? `(${checkedIds.length})` : "all"}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => batchAct("approved")}>
+                Approve {checkedIds.length > 0 ? `(${checkedIds.length})` : "all"}
+              </Button>
+            </>
+          )}
+        </div>
       </header>
       <div className="cf-card-body cf-prompt-lib">
         <div className="cf-prompt-tabs" role="listbox" aria-label="Items by risk">
           {sorted.map((item) => (
             <button key={item.id} type="button" role="option" aria-selected={item.id === active?.id} onClick={() => setSelectedId(item.id)}>
-              <span>{item.title}</span>
+              <span className="cf-int-head">
+                {showBulk && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${item.title}`}
+                    checked={checkedIds.includes(item.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) =>
+                      setCheckedIds(e.target.checked ? [...checkedIds, item.id] : checkedIds.filter((id) => id !== item.id))
+                    }
+                  />
+                )}
+                <span>{item.title}</span>
+              </span>
               <span className="cf-muted">{item.risk} risk · {item.status ?? "pending"}</span>
             </button>
           ))}
@@ -160,34 +263,58 @@ export interface ExtractionReviewProps {
   title?: string;
   sourceName: string;
   fields: ExtractedField[];
+  confidenceThreshold?: number;
+  filterLowConfidence?: boolean;
   onVerify?: (id: string, nextValue: string) => void;
+  onAcceptAll?: (fields: ExtractedField[]) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Side-by-side verification of extracted fields against quoted source evidence. */
-export function ExtractionReview({ title = "Extracted fields", sourceName, fields, onVerify, headingLevel = 3, className }: ExtractionReviewProps) {
-  const [selectedId, setSelectedId] = useState(fields[0]?.id ?? "");
+export function ExtractionReview({
+  title = "Extracted fields", sourceName, fields, confidenceThreshold = 0.8,
+  filterLowConfidence = false, onVerify, onAcceptAll, headingLevel = 3, className,
+}: ExtractionReviewProps) {
+  const [onlyLow, setOnlyLow] = useState(filterLowConfidence);
+  const visibleFields = onlyLow ? fields.filter((f) => f.confidence < confidenceThreshold) : fields;
+  const [selectedId, setSelectedId] = useState(visibleFields[0]?.id ?? "");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const active = fields.find((f) => f.id === selectedId) ?? fields[0];
+  const active = visibleFields.find((f) => f.id === selectedId) ?? visibleFields[0];
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-muted">{sourceName}</span>
+        <div>
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          <span className="cf-muted">{sourceName}</span>
+        </div>
+        <div className="cf-fold-actions">
+          <Button size="sm" variant="ghost" aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}>
+            Low confidence
+          </Button>
+          {onAcceptAll && (
+            <Button size="sm" variant="primary" onClick={() => onAcceptAll(visibleFields.map((f) => ({ ...f, value: drafts[f.id] ?? f.value, verified: true })))}>
+              Accept all
+            </Button>
+          )}
+        </div>
       </header>
       <div className="cf-card-body cf-prompt-lib">
         <ul className="cf-diff-list">
-          {fields.map((field) => {
+          {visibleFields.map((field) => {
             const val = drafts[field.id] ?? field.value;
+            const isLow = field.confidence < confidenceThreshold;
             return (
               <li key={field.id} data-selected={field.id === active?.id || undefined} onClick={() => setSelectedId(field.id)}>
                 <div className="cf-fold-text" style={{ flex: 1 }}>
                   <TextField label={field.label} value={val} onChange={(next) => setDrafts({ ...drafts, [field.id]: next })} />
-                  <span className="cf-time">{Math.round(field.confidence * 100)}% confidence</span>
+                  <span className="cf-int-head">
+                    <span className="cf-time">{Math.round(field.confidence * 100)}% confidence</span>
+                    {isLow && <Badge tone="warning">Needs check</Badge>}
+                  </span>
                 </div>
                 {onVerify && (
                   <Button size="sm" variant={field.verified ? "ghost" : "secondary"} onClick={() => onVerify(field.id, val)}>
@@ -211,15 +338,24 @@ export function ExtractionReview({ title = "Extracted fields", sourceName, field
 
 export interface ConfidenceGateProps {
   title?: string;
-  threshold: number;
-  onThresholdChange: (next: number) => void;
+  threshold?: number;
+  /** Alias for `threshold`. */
+  autoPassAbove?: number;
+  defaultThreshold?: number;
+  onThresholdChange?: (next: number) => void;
   scores: number[];
+  reasoning?: ReactNode;
+  onOverride?: () => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Adjustable confidence cutoff showing how many items pass automatically versus needing review. */
-export function ConfidenceGate({ title = "Confidence gate", threshold, onThresholdChange, scores, headingLevel = 3, className }: ConfidenceGateProps) {
+export function ConfidenceGate({
+  title = "Confidence gate", threshold: thresholdProp, autoPassAbove, defaultThreshold = 0.85,
+  onThresholdChange, scores, reasoning, onOverride, headingLevel = 3, className,
+}: ConfidenceGateProps) {
+  const [threshold, setThreshold] = useControlled(thresholdProp ?? autoPassAbove, defaultThreshold, onThresholdChange);
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
   const pct = Math.round(threshold * 100);
@@ -230,9 +366,13 @@ export function ConfidenceGate({ title = "Confidence gate", threshold, onThresho
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <Badge tone="accent">{pct}% cutoff</Badge>
+        <div className="cf-fold-actions">
+          <Badge tone="accent">{pct}% cutoff</Badge>
+          {onOverride && <Button size="sm" variant="secondary" onClick={onOverride}>Override gate</Button>}
+        </div>
       </header>
       <div className="cf-card-body cf-decision">
+        {reasoning && <p className="cf-muted" style={{ margin: 0 }}>{reasoning}</p>}
         <label className="cf-color-slider">
           <span className="cf-muted">Minimum confidence to run without asking</span>
           <input
@@ -241,7 +381,7 @@ export function ConfidenceGate({ title = "Confidence gate", threshold, onThresho
             max={99}
             value={pct}
             aria-label="Confidence threshold percentage"
-            onChange={(e) => onThresholdChange(Number(e.target.value) / 100)}
+            onChange={(e) => setThreshold(Number(e.target.value) / 100)}
           />
         </label>
         <div className="cf-gate-split">
@@ -257,27 +397,54 @@ export interface ConflictEntry {
   resource: string;
   agents: string[];
   resolvedBy?: string;
+  severity?: "low" | "medium" | "high";
 }
 
 export interface ConflictRadarProps {
   title?: string;
   conflicts: ConflictEntry[];
+  severity?: "low" | "medium" | "high";
+  strategyOptions?: { id: string; label: string }[];
   onResolve?: (resource: string, winnerAgent: string) => void;
+  onAutoResolve?: (strategyId: string) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
 /** Resource-by-agent overlap matrix highlighting contested files and letting a winner be chosen. */
-export function ConflictRadar({ title = "Conflict radar", conflicts, onResolve, headingLevel = 3, className }: ConflictRadarProps) {
+export function ConflictRadar({
+  title = "Conflict radar", conflicts, severity, strategyOptions = [],
+  onResolve, onAutoResolve, headingLevel = 3, className,
+}: ConflictRadarProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
+  const [strategy, setStrategy] = useState(strategyOptions[0]?.id ?? "latest");
   const allAgents = Array.from(new Set(conflicts.flatMap((c) => c.agents)));
+  const unresolvedCount = conflicts.filter((c) => !c.resolvedBy).length;
 
   return (
     <section className={cx("cf-card", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
-        <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <span className="cf-time">{conflicts.filter((c) => !c.resolvedBy).length} unresolved</span>
+        <div className="cf-int-head">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          {severity && <Badge tone={severity === "high" ? "danger" : severity === "medium" ? "warning" : "neutral"}>{severity} severity</Badge>}
+        </div>
+        <div className="cf-fold-actions">
+          <span className="cf-time">{unresolvedCount} unresolved</span>
+          {strategyOptions.length > 0 && (
+            <select
+              className="cf-table-edit"
+              aria-label="Resolution strategy"
+              value={strategy}
+              onChange={(e) => setStrategy(e.target.value)}
+            >
+              {strategyOptions.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
+            </select>
+          )}
+          {onAutoResolve && unresolvedCount > 0 && (
+            <Button size="sm" variant="primary" onClick={() => onAutoResolve(strategy)}>Auto-resolve</Button>
+          )}
+        </div>
       </header>
       <div className="cf-table-scroll" tabIndex={0}>
         <table className="cf-table">
@@ -291,7 +458,10 @@ export function ConflictRadar({ title = "Conflict radar", conflicts, onResolve, 
           <tbody>
             {conflicts.map((c) => (
               <tr key={c.resource}>
-                <th scope="row" className="cf-mono">{c.resource}</th>
+                <th scope="row" className="cf-mono">
+                  {c.resource}
+                  {c.severity && <Badge tone={c.severity === "high" ? "danger" : c.severity === "medium" ? "warning" : "neutral"} className="cf-ml-1">{c.severity}</Badge>}
+                </th>
                 {allAgents.map((agent) => {
                   const touching = c.agents.includes(agent);
                   return (
@@ -325,53 +495,318 @@ export interface BillingPhase {
   due: string;
 }
 
+export type BillingRepeat = "once" | "monthly" | "quarterly" | "yearly";
+export type BillingTiming = "upfront" | "in-arrears";
+
+export interface CatalogItem {
+  name: string;
+  repeat: BillingRepeat;
+  price: number;
+}
+
+export interface ScheduleLine {
+  id: string;
+  kind?: "product" | "discount" | "minimum";
+  name: string;
+  repeat?: BillingRepeat;
+  billed?: BillingTiming;
+  price: number;
+}
+
+const DEFAULT_CATALOG: CatalogItem[] = [
+  { name: "Platform seat", repeat: "monthly", price: 400 },
+  { name: "Implementation", repeat: "once", price: 2500 },
+  { name: "Dedicated cluster", repeat: "monthly", price: 1200 },
+];
+
+const DEFAULT_SCHEDULE_LINES: ScheduleLine[] = [
+  { id: "line-1", kind: "product", name: "Platform seat", repeat: "monthly", billed: "upfront", price: 400 },
+  { id: "line-2", kind: "product", name: "Implementation", repeat: "once", billed: "upfront", price: 2500 },
+];
+
 export interface BillingScheduleProps {
   title?: string;
-  totalAmount: number;
+  phase?: string;
+  catalog?: CatalogItem[];
+  defaultLines?: ScheduleLine[];
+  defaultStart?: string;
+  totalAmount?: number;
   currency?: string;
-  phases: BillingPhase[];
-  onChange?: (phases: BillingPhase[]) => void;
+  phases?: BillingPhase[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onChange?: (value: any) => void;
   headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-/** Editable milestone billing schedule with live share and currency totals. */
-export function BillingSchedule({ title = "Billing schedule", totalAmount, currency = "€", phases, onChange, headingLevel = 3, className }: BillingScheduleProps) {
+/** Editable milestone or phase billing schedule with live share and currency totals. */
+export function BillingSchedule({
+  title = "Billing schedule",
+  phase = "Build-out phase",
+  catalog = DEFAULT_CATALOG,
+  defaultLines = DEFAULT_SCHEDULE_LINES,
+  defaultStart = "2026-01-01",
+  totalAmount,
+  currency = "€",
+  phases,
+  onChange,
+  headingLevel = 3,
+  className,
+}: BillingScheduleProps) {
   const titleId = useId();
   const Heading = `h${headingLevel}` as const;
-  const sum = phases.reduce((acc, p) => acc + p.percent, 0);
-  const tone: Tone = sum === 100 ? "success" : "warning";
+
+  // Phase builder state (affectUI 1:1 mode when `phases` is not provided)
+  const [phaseName, setPhaseName] = useState(phase);
+  const [startDate, setStartDate] = useState(defaultStart);
+  const [durationMonths, setDurationMonths] = useState(3);
+  const [lines, setLines] = useState<ScheduleLine[]>(defaultLines);
+
+  if (phases && totalAmount !== undefined) {
+    const sum = phases.reduce((acc, p) => acc + p.percent, 0);
+    const tone: Tone = sum === 100 ? "success" : "warning";
+
+    return (
+      <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+        <header className="cf-card-head">
+          <Heading id={titleId} className="cf-card-title">{title}</Heading>
+          <Badge tone={tone}>{sum}% allocated</Badge>
+        </header>
+        <ul className="cf-rows" aria-labelledby={titleId}>
+          {phases.map((phaseItem) => (
+            <li key={phaseItem.id} className="cf-billing-row">
+              <span className="cf-fold-text">
+                <strong>{phaseItem.label}</strong>
+                <span className="cf-muted">{phaseItem.due}</span>
+              </span>
+              {onChange ? (
+                <div className="cf-billing-pct">
+                  <NumberInput
+                    label={`${phaseItem.label} percentage`}
+                    hideLabel
+                    min={0}
+                    max={100}
+                    value={phaseItem.percent}
+                    onChange={(next) => onChange(phases.map((p) => (p.id === phaseItem.id ? { ...p, percent: next ?? 0 } : p)))}
+                  />
+                </div>
+              ) : <span className="cf-time">{phaseItem.percent}%</span>}
+              <span className="cf-time">{currency}{((totalAmount * phaseItem.percent) / 100).toLocaleString()}</span>
+            </li>
+          ))}
+        </ul>
+        {sum !== 100 && <p className="cf-card-foot cf-error-text" role="alert">Phases must total 100% (currently {sum}%).</p>}
+      </section>
+    );
+  }
+
+  const computeTotal = (nextLines: ScheduleLine[], months: number) => {
+    let subtotal = 0;
+    let discountPct = 0;
+    let minimum = 0;
+    for (const line of nextLines) {
+      const kind = line.kind ?? "product";
+      if (kind === "discount") {
+        discountPct += Math.max(0, Math.min(100, line.price));
+      } else if (kind === "minimum") {
+        minimum = Math.max(minimum, line.price);
+      } else {
+        const mult =
+          line.repeat === "monthly" ? months
+          : line.repeat === "quarterly" ? Math.ceil(months / 3)
+          : line.repeat === "yearly" ? Math.ceil(months / 12)
+          : 1;
+        subtotal += line.price * mult;
+      }
+    }
+    const afterDiscount = subtotal * (1 - Math.min(100, discountPct) / 100);
+    return Math.round(Math.max(minimum, afterDiscount));
+  };
+
+  const emit = (nextPhase: string, nextStart: string, nextDuration: number, nextLines: ScheduleLine[]) => {
+    onChange?.({
+      phase: nextPhase,
+      startDate: nextStart,
+      durationMonths: nextDuration,
+      lines: nextLines,
+      total: computeTotal(nextLines, nextDuration),
+    });
+  };
+
+  const updateLines = (nextLines: ScheduleLine[]) => {
+    setLines(nextLines);
+    emit(phaseName, startDate, durationMonths, nextLines);
+  };
+
+  const addProduct = (item: CatalogItem) => {
+    const next: ScheduleLine[] = [
+      ...lines,
+      {
+        id: `line-${Date.now()}-${lines.length}`,
+        kind: "product",
+        name: item.name,
+        repeat: item.repeat,
+        billed: "upfront",
+        price: item.price,
+      },
+    ];
+    updateLines(next);
+  };
+
+  const total = computeTotal(lines, durationMonths);
 
   return (
-    <section className={cx("cf-card", className)} aria-labelledby={titleId}>
+    <section className={cx("cf-card cf-billing-builder", className)} aria-labelledby={titleId}>
       <header className="cf-card-head">
         <Heading id={titleId} className="cf-card-title">{title}</Heading>
-        <Badge tone={tone}>{sum}% allocated</Badge>
+        <Badge tone="accent" aria-live="polite">{currency}{total.toLocaleString()}</Badge>
       </header>
-      <ul className="cf-rows" aria-labelledby={titleId}>
-        {phases.map((phase) => (
-          <li key={phase.id} className="cf-billing-row">
-            <span className="cf-fold-text">
-              <strong>{phase.label}</strong>
-              <span className="cf-muted">{phase.due}</span>
-            </span>
-            {onChange ? (
-              <div className="cf-billing-pct">
-                <NumberInput
-                  label={`${phase.label} percentage`}
-                  hideLabel
-                  min={0}
-                  max={100}
-                  value={phase.percent}
-                  onChange={(next) => onChange(phases.map((p) => (p.id === phase.id ? { ...p, percent: next ?? 0 } : p)))}
-                />
-              </div>
-            ) : <span className="cf-time">{phase.percent}%</span>}
-            <span className="cf-time">{currency}{((totalAmount * phase.percent) / 100).toLocaleString()}</span>
-          </li>
-        ))}
-      </ul>
-      {sum !== 100 && <p className="cf-card-foot cf-error-text" role="alert">Phases must total 100% (currently {sum}%).</p>}
+      <div className="cf-card-body cf-decision">
+        <div className="cf-billing-meta">
+          <TextField
+            label="Phase name"
+            value={phaseName}
+            onChange={(next) => {
+              setPhaseName(next);
+              emit(next, startDate, durationMonths, lines);
+            }}
+          />
+          <DatePicker
+            label="Start date"
+            value={startDate}
+            onChange={(next) => {
+              const v = next ?? defaultStart;
+              setStartDate(v);
+              emit(phaseName, v, durationMonths, lines);
+            }}
+          />
+          <Select
+            label="Duration"
+            value={String(durationMonths)}
+            options={[
+              { value: "1", label: "1 month" },
+              { value: "3", label: "3 months" },
+              { value: "6", label: "6 months" },
+              { value: "12", label: "12 months" },
+            ]}
+            onChange={(next) => {
+              const m = Number(next);
+              setDurationMonths(m);
+              emit(phaseName, startDate, m, lines);
+            }}
+          />
+        </div>
+        <table className="cf-table cf-billing-table" aria-label={`${phaseName} lines`}>
+          <thead>
+            <tr>
+              <th scope="col">Product / rule</th>
+              <th scope="col">Repeats</th>
+              <th scope="col">Billed</th>
+              <th scope="col">Amount</th>
+              <th scope="col"><span className="cf-sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => {
+              const kind = line.kind ?? "product";
+              return (
+                <tr key={line.id}>
+                  <td><strong>{line.name}</strong></td>
+                  <td>
+                    {kind === "product" ? (
+                      <Select
+                        aria-label={`${line.name} repeats`}
+                        size="sm"
+                        value={line.repeat ?? "monthly"}
+                        options={[
+                          { value: "once", label: "Once" },
+                          { value: "monthly", label: "Monthly" },
+                          { value: "quarterly", label: "Quarterly" },
+                          { value: "yearly", label: "Yearly" },
+                        ]}
+                        onChange={(rep) =>
+                          updateLines(lines.map((l) => (l.id === line.id ? { ...l, repeat: rep as BillingRepeat } : l)))
+                        }
+                      />
+                    ) : <span className="cf-muted">—</span>}
+                  </td>
+                  <td>
+                    {kind === "product" ? (
+                      <Select
+                        aria-label={`${line.name} timing`}
+                        size="sm"
+                        value={line.billed ?? "upfront"}
+                        options={[
+                          { value: "upfront", label: "Upfront" },
+                          { value: "in-arrears", label: "In arrears" },
+                        ]}
+                        onChange={(bil) =>
+                          updateLines(lines.map((l) => (l.id === line.id ? { ...l, billed: bil as BillingTiming } : l)))
+                        }
+                      />
+                    ) : <span className="cf-muted">—</span>}
+                  </td>
+                  <td>
+                    <NumberInput
+                      aria-label={`${line.name} ${kind === "discount" ? "discount percent" : "price"}`}
+                      size="sm"
+                      min={0}
+                      max={kind === "discount" ? 100 : undefined}
+                      prefix={kind === "discount" ? undefined : currency}
+                      unit={kind === "discount" ? "%" : undefined}
+                      value={line.price}
+                      onValueChange={(val) =>
+                        updateLines(lines.map((l) => (l.id === line.id ? { ...l, price: val ?? 0 } : l)))
+                      }
+                    />
+                  </td>
+                  <td>
+                    <IconButton
+                      size="sm"
+                      label={`Remove ${line.name}`}
+                      icon={<CloseIcon />}
+                      onClick={() => updateLines(lines.filter((l) => l.id !== line.id))}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="cf-fold-actions">
+          {catalog.map((item) => (
+            <Button key={item.name} size="sm" variant="secondary" onClick={() => addProduct(item)}>
+              + {item.name}
+            </Button>
+          ))}
+          {!lines.some((l) => l.kind === "discount") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                updateLines([...lines, { id: `disc-${Date.now()}`, kind: "discount", name: "Discount", price: 10 }])
+              }
+            >
+              + Discount
+            </Button>
+          )}
+          {!lines.some((l) => l.kind === "minimum") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                updateLines([...lines, { id: `min-${Date.now()}`, kind: "minimum", name: "Minimum commitment", price: 1000 }])
+              }
+            >
+              + Minimum
+            </Button>
+          )}
+        </div>
+      </div>
+      <footer className="cf-card-foot" aria-live="polite">
+        <span className="cf-muted">{phaseName} · {durationMonths} mo from {startDate}</span>
+        <strong>Total: {currency}{total.toLocaleString()}</strong>
+      </footer>
     </section>
   );
 }
