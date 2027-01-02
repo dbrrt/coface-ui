@@ -67,7 +67,8 @@
   stroke: var(--cf-tone, var(--cf-accent));
   stroke-width: 1.5;
   stroke-linecap: round;
-  transition: opacity var(--cf-speed);
+  vector-effect: non-scaling-stroke;
+  transition: opacity var(--cf-speed) var(--cf-ease);
 }
 .cf-rb-fork-path[data-dim] { opacity: 0.25; }
 

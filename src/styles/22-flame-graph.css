@@ -41,6 +41,7 @@
 
 .cf-fg-totals {
   font-size: var(--cf-text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .cf-fg-search-toggle {

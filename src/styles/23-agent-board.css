@@ -44,6 +44,7 @@
   stroke: var(--cf-board-tone, var(--cf-line-strong));
   stroke-opacity: 0.42;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
   transition: stroke-opacity 200ms var(--cf-ease), stroke-width 200ms var(--cf-ease);
 }
 
@@ -74,6 +75,7 @@
   stroke: var(--cf-board-tone, var(--cf-accent));
   stroke-width: 2.5;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
   stroke-dasharray: 18 110;
   stroke-dashoffset: 100;
   animation: cf-board-spark-run 820ms var(--cf-ease) forwards;

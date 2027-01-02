@@ -1,8 +1,29 @@
 @media (prefers-reduced-motion: reduce) {
-  [class^="cf-"], [class*=" cf-"], [class^="cf-"] *, [class*=" cf-"] * {
+  [class^="cf-"], [class*=" cf-"],
+  [class^="cf-"]::before, [class*=" cf-"]::before,
+  [class^="cf-"]::after, [class*=" cf-"]::after,
+  [class^="cf-"] *, [class*=" cf-"] *,
+  [class^="cf-"] *::before, [class*=" cf-"] *::before,
+  [class^="cf-"] *::after, [class*=" cf-"] *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cf-dot[data-live]::after,
+  .cf-incident-point[data-live]::after,
+  .cf-fg-block[data-running]::before,
+  .cf-cw-bar[data-status="running"]::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .cf-glow-layers span,
+  .cf-glow-text,
+  .cf-spinner svg {
+    animation: none !important;
   }
 }

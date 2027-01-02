@@ -4,7 +4,7 @@
   border: 0; border-radius: var(--cf-radius-sm);
   background: transparent; color: var(--cf-ink);
   font: 500 var(--cf-text)/1 var(--cf-font); white-space: nowrap; cursor: pointer; user-select: none;
-  transition: background var(--cf-speed), color var(--cf-speed), box-shadow var(--cf-speed), transform var(--cf-speed) var(--cf-ease);
+  transition: background var(--cf-speed) var(--cf-ease), color var(--cf-speed) var(--cf-ease), box-shadow var(--cf-speed) var(--cf-ease), transform var(--cf-speed) var(--cf-ease);
 }
 .cf-button:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
 .cf-button[data-size="sm"] { height: var(--cf-control-sm); padding: 0 8px; gap: 4px; font-size: var(--cf-text-sm); }

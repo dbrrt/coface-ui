@@ -47,7 +47,7 @@ button.cf-avatar-more:hover { color: var(--cf-ink); }
 .cf-skeleton:not([data-animated]) { animation: none; }
 .cf-skeleton[data-shape="box"] { border-radius: var(--cf-radius-sm); }
 .cf-skeleton[data-shape="circle"] { border-radius: 50%; flex: none; }
-.cf-skeleton-group { display: grid; gap: 10px; animation: cf-appear 200ms 150ms backwards; }
+.cf-skeleton-group { display: grid; gap: 10px; animation: cf-appear 200ms var(--cf-ease) 150ms backwards; }
 
 .cf-empty { display: grid; justify-items: center; gap: 4px; padding: 44px 24px 48px; border-radius: calc(var(--cf-radius) + 2px); background: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.03)); box-shadow: inset 0 0 0 0.5px var(--cf-line); color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); text-align: center; }
 .cf-empty[data-size="sm"] { padding: 24px 16px 28px; }
@@ -120,7 +120,7 @@ button.cf-avatar-more:hover { color: var(--cf-ink); }
 .cf-segmented-pill {
   position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--cf-count));
   transform: translateX(calc(100% * var(--cf-index))); border-radius: calc(var(--cf-radius-sm) - 1px); background: light-dark(#fff, #2c2c2f);
-  box-shadow: var(--cf-shadow); transition: transform 220ms var(--cf-ease);
+  box-shadow: var(--cf-shadow); transition: transform 220ms var(--cf-ease), width 220ms var(--cf-ease);
 }
 .cf-segmented[data-variant="underline"] .cf-segmented-pill {
   top: auto; bottom: 0; left: 0; width: calc(100% / var(--cf-count)); height: 2px;
@@ -130,8 +130,9 @@ button.cf-avatar-more:hover { color: var(--cf-ink); }
   position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
   height: calc(var(--cf-control) - 4px); padding: 0 10px; border: 0; border-radius: calc(var(--cf-radius-sm) - 1px);
   background: none; color: var(--cf-ink-muted); font: inherit; white-space: nowrap; cursor: pointer;
-  transition: color var(--cf-speed) var(--cf-ease);
+  transition: color var(--cf-speed) var(--cf-ease), transform var(--cf-speed) var(--cf-ease);
 }
+.cf-segment:active:not(:disabled, [data-disabled]) { transform: scale(0.97); }
 .cf-segmented[data-size="sm"] .cf-segment { height: calc(var(--cf-control-sm) - 2px); padding: 0 8px; font-size: var(--cf-text-sm); }
 .cf-segmented[data-size="lg"] .cf-segment { height: calc(var(--cf-field) - 2px); padding: 0 14px; font-size: var(--cf-text-lg); }
 .cf-segmented[data-variant="underline"] .cf-segment { height: calc(var(--cf-control) + 4px); border-radius: 0; }

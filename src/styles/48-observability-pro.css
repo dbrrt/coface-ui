@@ -618,7 +618,7 @@
   width: 100%;
   max-width: 24px;
   border-radius: 4px 4px 2px 2px;
-  background: var(--cf-model-color, var(--cf-success));
+  background: var(--cf-model-color, light-dark(#52525b, #a1a1aa));
   overflow: hidden;
   transition: height 260ms var(--cf-ease);
 }

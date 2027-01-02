@@ -842,12 +842,12 @@
 }
 
 .cf-trend-bar {
-  fill: var(--cf-tone, var(--cf-accent));
-  rx: 1;
+  fill: color-mix(in srgb, var(--cf-tone, var(--cf-ink)) 78%, transparent);
+  transition: opacity var(--cf-speed) var(--cf-ease);
 }
 
-.cf-trend-area {
-  fill: var(--cf-tone, var(--cf-accent));
+.cf-trend path.cf-trend-area {
+  fill: color-mix(in srgb, var(--cf-tone, var(--cf-ink)) 14%, transparent);
   stroke: none;
 }
 
@@ -863,9 +863,9 @@
   flex: 1;
   min-width: 2px;
   border-radius: 2px 2px 1px 1px;
-  background: var(--cf-tone, var(--cf-accent));
+  background: var(--cf-tone, color-mix(in srgb, var(--cf-ink) 58%, transparent));
   opacity: 0.85;
-  transition: opacity var(--cf-speed) var(--cf-ease);
+  transition: opacity var(--cf-speed) var(--cf-ease), height 240ms var(--cf-ease);
 }
 
 .cf-usage-day:hover {

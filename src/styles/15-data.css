@@ -4,23 +4,23 @@
 .cf-stat p { margin: 0; }
 .cf-stat-value { font-size: 1.5rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cf-stat svg { width: 100%; height: 32px; overflow: visible; }
-.cf-stat path, .cf-trend path { fill: none; stroke: var(--cf-tone, var(--cf-accent)); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.cf-stat path, .cf-trend path { fill: none; stroke: var(--cf-tone, var(--cf-ink)); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .cf-stat-change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; padding: 0; font-size: var(--cf-text-sm); list-style: none; }
+.cf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; padding: 0; font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; list-style: none; }
 .cf-legend li { display: flex; align-items: center; gap: 6px; }
 .cf-legend strong { font-weight: 500; font-variant-numeric: tabular-nums; }
-.cf-trend-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 10px; height: 180px; }
-.cf-trend-plot > .cf-time { text-align: right; line-height: 1; }
+.cf-trend-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 10px; height: var(--cf-trend-h, 180px); }
+.cf-trend-plot > .cf-time { text-align: right; line-height: 1; font-variant-numeric: tabular-nums; }
 .cf-trend-plot > div { grid-area: 1 / 2 / 3 / 3; }
 .cf-trend-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.cf-trend .cf-trend-grid { stroke: var(--cf-line); stroke-width: 1; }
-.cf-trend .cf-trend-cursor { stroke: var(--cf-line-strong); stroke-width: 1; }
-.cf-trend-ends { display: flex; justify-content: space-between; margin-top: 8px; }
-.cf-usage { display: grid; gap: 6px; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); }
+.cf-trend .cf-trend-grid { stroke: var(--cf-line-hover); stroke-width: 0.75; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.cf-trend .cf-trend-cursor { stroke: var(--cf-ink-muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.cf-trend-ends { display: flex; justify-content: space-between; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.cf-usage { display: grid; gap: 6px; color: var(--cf-ink); font: var(--cf-text)/1.5 var(--cf-font); font-variant-numeric: tabular-nums; }
 .cf-usage-line { display: flex; justify-content: space-between; gap: 12px; }
 .cf-usage .cf-bar { height: 5px; }
-.cf-usage .cf-bar > span { background: var(--cf-tone); }
-.cf-usage strong { color: var(--cf-tone); font-weight: 500; }
+.cf-usage .cf-bar > span { background: var(--cf-tone, var(--cf-ink)); transition: width 260ms var(--cf-ease); }
+.cf-usage strong { color: var(--cf-tone, var(--cf-ink)); font-weight: 500; }
 
 /* Tables */
 .cf-table-scroll { position: relative; overflow-x: auto; }

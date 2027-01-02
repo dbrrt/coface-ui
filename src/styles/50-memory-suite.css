@@ -162,6 +162,7 @@
   border-radius: var(--cf-radius);
   background: var(--cf-subtle);
   box-shadow: var(--cf-edge);
+  animation: cf-appear 180ms var(--cf-ease);
 }
 .cf-mgraph-dialog > p {
   margin: 0;
@@ -272,6 +273,7 @@
   border-radius: var(--cf-radius);
   background: var(--cf-subtle);
   box-shadow: var(--cf-edge);
+  animation: cf-appear 180ms var(--cf-ease);
 }
 .cf-cmap-detail > p {
   margin: 0;

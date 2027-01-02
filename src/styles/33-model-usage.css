@@ -16,7 +16,7 @@
 .cf-mu-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 2px 0 0; }
 .cf-mu-total strong { font-size: 1.25rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .cf-mu-change { color: var(--cf-tone); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; }
-.cf-mu-empty { margin: 0; padding: 0 var(--cf-pad); color: var(--cf-ink-muted); }
+.cf-mu-empty { margin: 0; padding: 16px var(--cf-pad) 20px; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); text-align: center; }
 
 .cf-mu-chart {
   position: relative;
@@ -36,13 +36,13 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: opacity 200ms;
+  transition: opacity 200ms var(--cf-ease);
 }
 
 .cf-mu-company[data-dim] { opacity: 0.4; }
 
 /* The bar's height is a share of what is left under the value. */
-.cf-mu-plot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 200px; padding-top: 24px; border-bottom: 1px solid var(--cf-line-hover); }
+.cf-mu-plot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 200px; padding-top: 24px; border-bottom: 0.5px solid var(--cf-line-hover); }
 .cf-mu-value { flex: none; height: 20px; margin-top: -20px; color: var(--cf-ink-muted); font-size: var(--cf-text-sm); font-variant-numeric: tabular-nums; }
 
 .cf-mu-bar {

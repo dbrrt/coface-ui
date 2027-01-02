@@ -83,6 +83,7 @@
   stroke-width: 1.5;
   stroke-opacity: 0.45;
   stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
   transition: stroke-opacity var(--cf-speed) var(--cf-ease);
 }
 

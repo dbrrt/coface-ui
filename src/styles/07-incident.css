@@ -1,7 +1,7 @@
 .cf-incident-heading { margin: 0; font: inherit; letter-spacing: 0; }
 .cf-incident-row {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--cf-radius);
-  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 160ms;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 160ms var(--cf-ease);
 }
 .cf-incident-row:hover { background: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.03)); }
 .cf-incident-title { display: grid; flex: 1; min-width: 0; }
@@ -16,11 +16,11 @@
 .cf-incident-area { fill: color-mix(in srgb, var(--cf-tone) 9%, transparent); }
 .cf-incident-baseline { fill: none; stroke: var(--cf-line-strong); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 
-.cf-incident-panel { display: grid; gap: 14px; padding: 2px 14px 14px; animation: cf-appear 240ms; }
+.cf-incident-panel { display: grid; gap: 14px; padding: 2px 14px 14px; animation: cf-appear 240ms var(--cf-ease); }
 .cf-incident-reading { display: flex; align-items: baseline; gap: 6px; margin: 0 0 26px; font-variant-numeric: tabular-nums; }
 .cf-incident-reading strong { font-size: 1.25rem; font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
 .cf-incident-usual { margin-left: auto; }
-.cf-incident-plot { position: relative; height: 112px; border-bottom: 1px solid var(--cf-line); touch-action: pan-y; }
+.cf-incident-plot { position: relative; height: 112px; border-bottom: 0.5px solid var(--cf-line-hover); touch-action: pan-y; }
 .cf-incident-plot > span { position: absolute; pointer-events: none; }
 .cf-incident-span { top: 0; bottom: 0; background: color-mix(in srgb, var(--cf-tone) 5%, transparent); }
 .cf-incident-mark, .cf-incident-cursor { top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--cf-line-strong); }

@@ -6,11 +6,11 @@
 .cf-tool-row {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 14px;
   border: 0; border-radius: var(--cf-radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  transition: background 160ms;
+  transition: background 160ms var(--cf-ease);
 }
 .cf-tool-row:not(:only-child) { border-radius: var(--cf-radius) var(--cf-radius) 0 0; }
 .cf-tool-row:hover { background: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.03)); }
-.cf-disclosure { flex: none; order: 1; color: var(--cf-ink-muted); transform: rotate(90deg); transition: transform 360ms var(--cf-ease); }
+.cf-disclosure { flex: none; order: 1; color: var(--cf-ink-muted); transform: rotate(90deg); transition: transform 260ms var(--cf-ease); }
 [aria-expanded="true"] > .cf-disclosure { transform: rotate(270deg); }
 .cf-tool-name { font: 500 var(--cf-text-sm)/1.5 var(--cf-font-mono); }
 .cf-tool-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--cf-ink-muted); text-overflow: ellipsis; white-space: nowrap; }
@@ -25,7 +25,7 @@
   .cf-tool-summary { order: 2; flex: 1 0 100%; white-space: normal; }
   .cf-tool-summary:empty { display: none; }
 }
-.cf-tool-panel { display: grid; gap: 12px; padding: 10px 14px 14px; border-top: 0.5px solid var(--cf-line-hover); animation: cf-appear 240ms; }
+.cf-tool-panel { display: grid; gap: 12px; padding: 10px 14px 14px; border-top: 0.5px solid var(--cf-line-hover); animation: cf-appear 200ms var(--cf-ease); }
 .cf-tool-error {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 8px 8px; min-height: 40px; padding: 6px 8px 6px 12px;
   border-radius: calc(var(--cf-radius) - 2px); background: color-mix(in srgb, var(--cf-danger) 5%, transparent);
@@ -45,7 +45,7 @@
 
 .cf-plan-steps { margin: 0; padding: 0 var(--cf-pad) 10px; list-style: none; }
 .cf-plan-steps li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; }
-.cf-plan-steps li:not(:last-child)::before { content: ""; position: absolute; top: calc(50% + 12px); bottom: calc(-50% + 12px); left: 9.5px; border-left: 1px solid var(--cf-line-hover); }
+.cf-plan-steps li:not(:last-child)::before { content: ""; position: absolute; top: calc(50% + 12px); bottom: calc(-50% + 12px); left: 9.75px; border-left: 0.5px solid var(--cf-line-hover); }
 .cf-plan-marker {
   display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%;
   background: color-mix(in srgb, var(--cf-tone) 11%, transparent); color: var(--cf-tone); font-size: 0.6875rem; font-weight: 500;

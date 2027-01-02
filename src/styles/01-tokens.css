@@ -142,7 +142,7 @@
 
 @keyframes cf-spin { to { transform: rotate(1turn); } }
 @keyframes cf-pulse { 50% { opacity: 0.35; } }
-@keyframes cf-appear { from { opacity: 0; } }
+@keyframes cf-appear { from { opacity: 0; translate: 0 2px; } }
 @keyframes cf-pop { from { opacity: 0; transform: scale(0.6); } }
 @keyframes cf-ring { 70%, 100% { opacity: 0; transform: scale(2.6); } }
 @keyframes cf-twinkle { 50% { opacity: 0.25; } }

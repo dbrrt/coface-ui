@@ -32,7 +32,8 @@
 
 .cf-recap-baseline {
   stroke: var(--cf-line-hover);
-  stroke-width: 1;
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
 }
 
 @keyframes cf-recap-draw {
@@ -50,6 +51,7 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .cf-recap-chart-svg[data-animate] .cf-recap-line {
@@ -65,6 +67,7 @@
   stroke: var(--cf-line-strong);
   stroke-width: 1;
   stroke-dasharray: 2.5 2.5;
+  vector-effect: non-scaling-stroke;
 }
 
 .cf-recap-dot {
