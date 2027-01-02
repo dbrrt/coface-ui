@@ -79,13 +79,13 @@ Feedback.storyName = "Feedback Memory";
 export const Download = () => {
   const [paused, setPaused] = useState(false);
   return (
-    <Stack width={520}>
+    <Stack width={540}>
       <ModelPull
-        model="local-model" tag="8b" status={paused ? "paused" : "pulling"} speedBytesPerSec={42_000_000} onPauseToggle={() => setPaused(!paused)} onCancel={() => {}}
+        model="qwen2.5-coder" tag="14b-q4_K_M" status={paused ? "paused" : "pulling"} speedBytesPerSec={42_000_000} onPauseToggle={() => setPaused(!paused)} onCancel={() => {}}
         layers={[
           { id: "manifest", label: "Manifest", kind: "manifest", doneBytes: 4_000, totalBytes: 4_000 },
-          { id: "weights", label: "Weights", kind: "weights", doneBytes: 2_900_000_000, totalBytes: 4_700_000_000 },
-          { id: "tokenizer", label: "Tokenizer", kind: "tokenizer", doneBytes: 0, totalBytes: 9_000_000 },
+          { id: "weights", label: "Weights", kind: "weights", doneBytes: 5_400_000_000, totalBytes: 8_900_000_000 },
+          { id: "tokenizer", label: "Tokenizer", kind: "tokenizer", doneBytes: 0, totalBytes: 11_000_000 },
         ]}
       />
     </Stack>
