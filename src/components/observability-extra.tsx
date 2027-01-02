@@ -2284,8 +2284,8 @@ export function TokenFlow({
               const p1 = posMap.get(l.from);
               const p2 = posMap.get(l.to);
               if (!p1 || !p2) return null;
-              const x1 = p1.col === 0 ? 175 : 395;
-              const x2 = p2.col === 1 ? 205 : 425;
+              const x1 = p1.col === 0 ? 158 : 378;
+              const x2 = p2.col === 1 ? 222 : 442;
               const cxMid = (x1 + x2) / 2;
               const val = activeUnit === "tokens" ? l.tokens : l.cost ?? 0;
               const strokeW = Math.max(1.5, (val / maxLinkVal) * 14);
